@@ -1,0 +1,15 @@
+{
+  "name": "tossup-trivia",
+  "version": "5.2.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "start": "node build.mjs && npx --yes serve public",
+    "test": "bash tests/run.sh"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "2.57.4",
+    "sharp": "0.33.5"
+  }
+}

@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tossup trivia</title>
+<meta name="description" content="Live quiz bowl trivia with friends. Share a link, buzz in, answer first. No sign-in.">
+<meta property="og:title" content="Tossup trivia">
+<meta property="og:description" content="Buzz first. Be right. Live quiz bowl trivia, no sign-in.">
+<link rel="icon" href="buzzer.svg?v=2" type="image/svg+xml">
+<link rel="apple-touch-icon" href="buzzer-180.png?v=2">
+<link rel="manifest" href="app.webmanifest?v=2">
+<meta name="apple-mobile-web-app-title" content="Tossup">
+<meta property="og:image" content="https://tossup-trivia.vercel.app/buzzer-512.png">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#131316">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;800&display=swap">
+<style>
+/* Soft black stage. Each category owns a colour, and the question card takes it on. Red belongs to the buzzer. */
+:root{color-scheme:dark;--bg:#131316;--s1:#1f1f24;--s2:#2d2d34;--ink:#f7f6f3;--soft:#aeacb6;--dark:#17171a;--red:#ff4f38;
+--lit:#ff9f8a;--his:#ffca57;--sci:#7fdfc2;--art:#f7abd9;--geo:#a5d565;--myt:#bcaaff;--soc:#84caff;--pop:#f3ea6b}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Onest,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3,p{margin:0}h1,h2,h3{font-weight:800;line-height:1.08;letter-spacing:-.03em}
+button,input{font:inherit;color:inherit}
+button{-webkit-tap-highlight-color:transparent;min-height:46px;border:0;border-radius:999px;padding:10px 20px;font-weight:600;cursor:pointer;background:var(--s2);color:var(--ink);transition:transform .55s var(--spring,ease-out),background .15s}
+button:active:not(:disabled){transform:scale(.9);transition-duration:.08s}
+button:disabled{opacity:.45;cursor:default}
+button.go{background:var(--ink);color:var(--dark)}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+input{min-height:48px;width:100%;border:0;border-radius:16px;padding:10px 16px;background:var(--s2);color:var(--ink);font-size:17px}
+input::placeholder{color:#a3a1ac}
+.wrap{max-width:1040px;margin:auto;padding:0 max(16px,4vw)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.card{background:var(--s1);border-radius:28px;padding:22px}
+.av{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:14px;color:var(--dark)}
+.bar{display:block;height:8px;border-radius:9px;background:var(--s2);overflow:hidden}.bar i{display:block;height:100%;border-radius:9px;background:var(--ink);transition:width .8s cubic-bezier(.2,.8,.2,1)}
+svg.ic{width:1em;height:1em;fill:currentColor;vertical-align:-.12em}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+/* The page itself never scrolls; #app does. With a solid header pinned on top, iPhone has nothing to blur under the clock. */
+html,body{overflow:hidden;background:var(--bg)}
+#app{position:fixed;inset:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain;background:var(--bg);padding-top:72px}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:90}
+.shock{position:fixed;border:5px solid;border-radius:50%;pointer-events:none;z-index:80}
+#boot{position:fixed;inset:0;z-index:50;background:var(--bg);display:none}
+.boot #boot{display:block}
+.boot #app{z-index:60;overflow:hidden;clip-path:circle(0px at 50% 50%)}
+.rg{--z:min(260px,62vw);position:absolute;left:calc(50% - var(--z)/2);top:calc(50% - var(--z)/2);width:var(--z);height:var(--z);border-radius:50%;background:var(--s1);opacity:0}
+.fl{position:absolute;inset:0;background:var(--red);clip-path:circle(0px at 50% 50%)}.fl:nth-child(3){background:var(--pop)}.fl:nth-child(4){background:var(--sci)}
+::view-transition{background:var(--bg)}
+::view-transition-image-pair(root){isolation:auto}
+::view-transition-old(root),::view-transition-new(root){mix-blend-mode:normal;animation-duration:.62s;animation-timing-function:cubic-bezier(.76,0,.24,1);animation-fill-mode:both}
+::view-transition-old(root){animation-name:vout}::view-transition-new(root){animation-name:vin}
+@keyframes vout{to{transform:scale(.86);filter:brightness(.35)}}
+@keyframes vin{from{clip-path:circle(0px at var(--x) var(--y))}to{clip-path:circle(var(--rad) at var(--x) var(--y))}}
+@media (prefers-reduced-motion:reduce){::view-transition-old(root),::view-transition-new(root){animation:none!important}}
+</style>
+<script>document.documentElement.classList.add('boot');setTimeout(function(){document.documentElement.classList.remove('boot')},11000)</script>
+<div id="boot" aria-hidden="true"><div class="rg"></div><div class="fl"></div><div class="fl"></div><div class="fl"></div></div>
+<div id="app">
+
+<style>
+#bar{position:fixed;top:0;left:0;right:0;z-index:20;max-width:none;height:72px;padding:14px max(16px,4vw,calc(50vw - 520px + 4vw)) 0;background:#131315;display:flex;align-items:center;gap:4px}
+#bar b{flex:none;font-weight:800;font-size:27px;letter-spacing:-.045em;margin-right:auto;display:flex;align-items:center}
+#bar b svg{width:.82em;height:.82em;margin:.1em .04em 0 0}
+#bar button{min-height:40px;padding:4px 14px;background:none;font-weight:500;font-size:15px;color:var(--soft)}
+#bar button:hover{color:var(--ink)}
+#prof{display:flex;align-items:center;gap:8px;min-width:0;padding:3px 14px 3px 3px!important;min-height:44px!important;background:var(--s1)!important;color:var(--ink)!important;font-weight:600!important}
+#prof span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#ring{flex:none;width:38px;height:38px}#ring text{font-size:24px}
+#snd{flex:none;width:44px;min-height:44px!important;padding:0!important;display:grid;place-items:center;margin-right:-8px}#snd svg{width:25px;height:25px;stroke:currentColor;stroke-width:2;stroke-linecap:round;fill:none}
+#snd[aria-pressed=true]{color:var(--ink)}#snd[aria-pressed=true] .x,#snd[aria-pressed=false] .w{display:none}
+#note{background:var(--ink);color:var(--dark);border-radius:18px;padding:12px 18px;margin-bottom:12px;font-weight:500}
+</style>
+<header class="wrap" id="bar"><b role="img" aria-label="Tossup">T<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50" fill="#f7f6f3"/><circle cx="50" cy="50" r="39" fill="#17171a"/><ellipse cx="50" cy="54" rx="31" ry="30" fill="#b52a19"/><circle cx="50" cy="47" r="31" fill="#ff4f38"/><path d="M28 43c2-10 7-16 15-19" fill="none" stroke="#ffc2b6" stroke-width="5" stroke-linecap="round"/></svg>ssup</b><button id="leave" hidden>Leave</button><button id="prof"><svg id="ring" viewBox="0 0 62 62" aria-hidden="true"><circle cx="31" cy="31" r="27" fill="none" stroke="#2d2d34" stroke-width="7"/><circle id="arc" cx="31" cy="31" r="27" fill="none" stroke="#f3ea6b" stroke-width="7" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 31 31)"/><text id="lvn" x="31" y="38" text-anchor="middle" font-size="21" font-weight="800" fill="#f7f6f3">1</text></svg><span id="pnm"></span></button><button id="snd" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500Z" fill="currentColor" stroke-linejoin="round"/><path class="w" d="M15.500 9.200a4 4 0 0 1 0 5.600M18 6.700a7.500 7.500 0 0 1 0 10.600"/><path class="x" d="m16 9.500 5 5m0-5-5 5"/></svg></button></header>
+<div class="wrap"><p id="note" role="status" hidden></p></div>
+
+<style>
+#home{display:grid;gap:14px;padding-bottom:40px}
+#pfd input{margin-top:6px;font-weight:400}#pfd label{font-weight:600;font-size:15px}
+#pfl{display:grid;grid-template-columns:1fr auto;gap:8px 12px;align-items:baseline;background:var(--s2);border-radius:20px;padding:14px 18px 16px}#pfl b{font-size:22px;font-weight:800;letter-spacing:-.03em}#pfl .bar{grid-column:1/-1;background:#17171a}#pfl .bar i{background:var(--pop)}
+#pfd.ask #pfl,#pfd.ask #acct,#pfd:not(.ask) #pfgo{display:none!important}
+#arc{transition:stroke-dasharray 1.2s cubic-bezier(.16,1,.3,1)}
+#xp{color:var(--soft);font-size:14px;text-align:right}
+#sts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 10px;margin:14px 0 20px}#sts div{font-size:14px;line-height:1.3;color:var(--soft)}#sts b{display:block;font-size:28px;font-weight:800;letter-spacing:-.03em;line-height:1.15;color:var(--ink);font-variant-numeric:tabular-nums}
+#acd,#pfd{border:0;padding:0;margin:max(76px,9vh) auto auto;width:min(420px,calc(100% - 32px));max-height:none;border-radius:28px;background:var(--s1);color:var(--ink)}#acd::backdrop,#pfd::backdrop{background:#0a0a0ccc}
+#acd[open],#pfd[open]{animation:acd .45s cubic-bezier(.2,.8,.2,1)}@keyframes acd{from{transform:translateY(40px);opacity:0}}
+#acin,#pfin{padding:22px;display:grid;gap:14px}#acin .t,#pfin .t{display:flex;align-items:center;justify-content:space-between;gap:12px}#acin h2,#pfin h2{font-size:28px;overflow-wrap:anywhere}#acx,#pfx{padding-inline:16px;font-size:15px}
+#acs{color:var(--soft)}#acf,#acm{display:grid;gap:14px}#acf label{font-weight:600;font-size:15px}#acf input{margin-top:6px;font-weight:400}#ach2{font-size:14px;color:var(--soft);margin-top:-4px}#ace{color:#ff9f8a;font-weight:500}#ace:empty{display:none}
+#acf .go{min-height:54px;font-size:17px}#acsw{background:none}#acdel{color:#ff9f8a}
+#gain #gsv{width:100%;margin-top:16px;background:var(--dark);color:var(--ink)}
+#acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+#acts h2{font-size:clamp(23px,3.4vw,32px)}
+#friends{grid-column:1/-1;position:relative;overflow:hidden;background:var(--red);color:var(--dark);padding:clamp(22px,4vw,40px);min-height:300px;display:flex;flex-direction:column;justify-content:flex-end;isolation:isolate}
+#friends h1{font-size:clamp(38px,7.4vw,72px);margin-bottom:8px}
+#friends p{max-width:23em;font-weight:500;margin-bottom:18px}
+#disc{position:absolute;z-index:-1;right:-70px;top:-90px;width:min(430px,74%);height:auto}
+.play{display:flex;flex-wrap:wrap;gap:10px}
+.play>button{background:var(--dark);color:var(--ink);min-height:54px;font-size:17px;padding-inline:26px}
+#joinf{display:flex;gap:6px;background:var(--ink);border-radius:999px;padding:4px;flex:0 1 270px}
+#code{background:none;color:var(--dark);text-transform:uppercase;letter-spacing:.1em;font-weight:600;min-height:46px;border-radius:999px}#code::placeholder{letter-spacing:0;text-transform:none;font-weight:400;color:#66646e}
+#join{background:#dedcd6;color:var(--dark)}#joinf.hot #join{background:var(--dark);color:var(--ink)}
+#day,#prac{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+#day{background:var(--pop);color:var(--dark)}
+#day button{background:var(--dark);color:var(--ink)}
+#day .sq{display:flex;gap:4px;width:100%;max-width:250px}.sq i{flex:1;aspect-ratio:1;border-radius:28%;background:#17171a22}.sq i.a{background:var(--dark)}.sq i.b{background:#17171a8c}
+#day p,#prac p{font-size:15px;flex:1}#prac p{color:var(--soft)}
+#drv{grid-column:1/-1;background:var(--sci);color:var(--dark);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.8fr);gap:16px;align-items:center}#drv p{margin:6px 0 14px;font-size:15px;max-width:26em}#drv button{background:var(--dark);color:var(--ink);padding-inline:26px}#drv{overflow:hidden}#drv svg{width:100%;max-width:300px;justify-self:end}
+#cap{transform-origin:200px 200px;animation:thump 4.2s 2s infinite}#halo{transform-origin:200px 200px;opacity:0;animation:halo 4.2s 2s infinite}
+@keyframes thump{0%,86%,100%{transform:none}90%{transform:scale(.86)}95%{transform:scale(1.05)}}
+@keyframes halo{0%,89%{transform:none;opacity:0}90%{opacity:.7}100%{transform:scale(1.34);opacity:0}}
+#day.todo .sq i{animation:wave 2.6s calc(var(--i)*90ms) infinite}@keyframes wave{0%,60%,100%{transform:none}25%{transform:translateY(-6px) scale(1.12)}}
+#road{animation:road .7s linear infinite}@keyframes road{to{stroke-dashoffset:42}}
+#cbody{animation:bump .5s ease-in-out infinite alternate}@keyframes bump{to{transform:translateY(-2.5px)}}
+#say path{animation:say 1.4s infinite}#say path+path{animation-delay:.22s}@keyframes say{0%,100%{opacity:.15}45%{opacity:1}}
+#bdg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px 10px;margin-top:18px}
+.bd{text-align:center;font-size:14px;line-height:1.3;color:var(--soft)}
+.bd span{display:grid;place-items:center;width:56px;height:56px;margin:0 auto 8px;border-radius:50%;background:var(--s2);font-size:25px;color:#77757f}
+.bd b{display:block;color:var(--ink);font-weight:600}.bd.on span{background:var(--c);color:var(--dark)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:14px}
+.card h2{font-size:22px}
+.rec{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 10px;margin-top:12px;font-size:15px}.rec .bar{grid-column:1/-1}.rec span:last-of-type{color:var(--soft);font-variant-numeric:tabular-nums}
+.steps{margin:14px 0 0;padding:0;list-style:none;display:grid;gap:12px}.steps li{display:grid;grid-template-columns:56px minmax(0,1fr);gap:8px;align-items:baseline}.steps b{font-weight:800;font-size:22px;letter-spacing:-.03em}
+@media(max-width:640px){#friends{min-height:370px}#disc{width:230px;right:-64px;top:-66px}#day,#prac{padding:18px}#bdg{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 14px}.bd{text-align:left}.bd span{margin:0 0 8px;width:48px;height:48px;font-size:22px}#joinf{flex:1 1 100%}.play>button{flex:1 1 100%}#day button,#prac button{width:100%;padding-inline:8px}}
+</style>
+<main id="home" class="wrap">
+ <section id="acts">
+  <div class="card" id="friends">
+   <svg id="disc" viewBox="0 0 400 400" aria-hidden="true"><circle cx="200" cy="200" r="200" fill="#ff6a52"/><circle cx="200" cy="200" r="152" fill="#17171a"/><circle id="halo" cx="200" cy="200" r="147" fill="none" stroke="#17171a" stroke-width="10"/><circle id="cap" cx="200" cy="200" r="122" fill="#ff4f38"/></svg>
+   <h1>Buzz first.<br>Be right.</h1>
+   <p>Live quiz bowl with friends. Send a link and start playing. No sign-in needed.</p>
+   <div class="play"><button id="host">Play with friends</button><form id="joinf"><input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" aria-label="Room code" placeholder="Room code"><button id="join">Join</button></form></div>
+  </div>
+  <div class="card" id="day"><h2>Daily challenge</h2><p id="dt"></p><div class="sq" id="dg" aria-hidden="true"></div><button id="daily">Play today</button></div>
+  <div class="card" id="prac"><h2>Practice</h2><p>Pick your categories and take on the bots.</p><button id="solo">Set up</button></div>
+  <div class="card" id="drv"><div><h2>Car mode</h2><p>Questions read aloud, answers by voice. Made for road trips.</p><button id="drive">Hit the road</button></div>
+   <svg viewBox="0 0 276 130" aria-hidden="true"><path id="road" d="M0 118h276" stroke="#17171a" stroke-width="5" stroke-dasharray="26 16"/><g id="cbody"><path d="M22 96V74c0-8 6-13 14-14l30-5 28-27c5-5 10-7 17-7h46c8 0 14 3 19 9l22 26 28 6c8 2 12 7 12 15v19Z" fill="#17171a"/><path d="M84 54l20-19c3-3 6-4 10-4h11v23ZM136 31h18c5 0 9 2 12 6l14 17h-44Z" fill="#7fdfc2"/></g><circle cx="72" cy="96" r="19" fill="#17171a"/><circle cx="72" cy="96" r="8" fill="#7fdfc2"/><circle cx="190" cy="96" r="19" fill="#17171a"/><circle cx="190" cy="96" r="8" fill="#7fdfc2"/><g id="say" fill="none" stroke="#ff4f38" stroke-width="6" stroke-linecap="round"><path d="M238 40c8 6 8 18 0 24"/><path d="M249 30c15 11 15 33 0 44"/></g></svg></div>
+ </section>
+ <section class="card"><h2>Badges</h2><div id="bdg"></div></section>
+ <section class="cols">
+  <div class="card"><h2>Your stats</h2><div id="sts"></div><div id="rec"></div></div>
+  <div class="card"><h2>Scoring</h2><ul class="steps">
+   <li><b>+15</b><span>Power: a correct buzz during the bold opening clues.</span></li>
+   <li><b>+10</b><span>A correct answer after that.</span></li>
+   <li><b>−5</b><span>Neg: buzzing in early and missing. You sit out the rest of that question.</span></li>
+   <li><b>0</b><span>A miss once the whole question has been read.</span></li></ul></div>
+ </section>
+</main>
+
+<style>
+#lobby{padding-bottom:120px}
+.head{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;justify-content:space-between;margin-bottom:14px}
+.head h1{font-size:clamp(28px,5vw,40px);margin-bottom:4px}.head p{color:var(--soft)}
+#rcw{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+#rc{font-weight:800;font-size:clamp(40px,8vw,60px);line-height:1;letter-spacing:.06em}
+.lab{display:block;font-weight:600;font-size:15px;color:var(--soft);margin:0 0 8px}
+#lobby h2{font-size:22px;margin-bottom:12px}
+.pl{display:flex;align-items:center;gap:12px;padding:8px 0;font-weight:500}.pl small{margin-left:auto;font-size:14px;color:var(--soft)}
+.opts{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}
+.opts button{font-weight:500;padding:8px 16px}
+.opts button[aria-pressed=true]{background:var(--c,var(--ink));color:var(--dark);font-weight:600}
+.opts button:disabled{opacity:1}.opts button[aria-pressed=false]:disabled{opacity:.4}
+#foot{position:fixed;inset:auto 0 0;background:var(--s1);padding:12px 0 max(12px,env(safe-area-inset-bottom,0px))}
+#foot .wrap{display:flex;gap:16px;align-items:center;justify-content:space-between}#start{animation:nudge 2.8s 1.5s infinite}@keyframes nudge{0%,80%,100%{transform:none}86%{transform:scale(1.06) rotate(-1.2deg)}92%{transform:scale(.98) rotate(.6deg)}}
+#foot button{font-size:18px;padding-inline:30px;min-height:54px;flex:none;background:var(--red);color:var(--dark)}#cnt{color:var(--soft)}
+</style>
+<main id="lobby" class="wrap" hidden>
+ <div class="head"><div><h1 id="lt">Game room</h1><p id="lh"></p></div><div id="rcw"><div id="rc" aria-label="Room code"></div><button class="go" id="inv">Invite friends</button></div></div>
+ <div class="cols">
+  <div class="card"><h2>Players</h2><div id="pls"></div>
+   <div class="row" style="margin-top:14px"><button id="myteam" hidden>Switch team</button><button id="addb" class="hostonly">Add a bot</button><button id="dropb" class="hostonly">Remove a bot</button></div></div>
+  <div class="card"><h2>Questions</h2>
+   <span class="lab">Difficulty</span><div class="opts" id="o-d"></div>
+   <span class="lab">Categories</span><div class="opts" id="o-c"></div>
+   <span class="lab">Game length</span><div class="opts" id="o-n"></div>
+   <span class="lab">Reading speed</span><div class="opts" id="o-ms"></div>
+   <span class="lab">Teams</span><div class="opts" id="o-team"></div>
+   <span class="lab">Points for harder questions</span><div class="opts" id="o-mult" style="margin:0"></div><p id="omt" style="margin-top:10px;color:var(--soft);font-size:15px"></p></div>
+ </div>
+ <div id="foot"><div class="wrap"><span id="cnt"></span><button id="start">Start game</button></div></div>
+</main>
+
+<style>
+#game{display:flex;flex-direction:column;gap:12px;min-height:calc(100% - 4px);padding-bottom:12px}
+#sb{flex:none;display:flex;gap:8px;overflow-x:auto;padding:8px 6px;margin:-6px -4px;scrollbar-width:none}
+.sc{flex:none;display:flex;align-items:center;gap:8px;background:var(--s1);border-radius:999px;padding:5px 15px 5px 5px;font-weight:500}
+.sc b{font-variant-numeric:tabular-nums;font-weight:800}.sc.off{opacity:.4}.sc.out>span:nth-child(2){text-decoration:line-through;color:var(--soft)}.sc.hot{background:var(--red);color:var(--dark)}.sc.me{box-shadow:inset 0 0 0 2px var(--ink)}
+.sc em{font-style:normal;font-weight:600;font-size:14px;color:#ffb04a}.sc.hot em{color:var(--dark)}
+#tr{display:flex;gap:4px}#tr i{flex:1;height:6px;border-radius:6px;background:var(--s2)}#tr i.x{background:#55535e}#tr i.w{background:var(--pop)}#tr i.n{background:var(--ink)}
+#qc{position:relative;background:var(--c);color:var(--dark);border-radius:28px;overflow:hidden}
+#tm{height:6px;margin:16px 22px 0;border-radius:6px;overflow:hidden;background:#17171a24}#tm i{display:block;height:100%;transform:scaleX(0);transform-origin:0 50%;background:var(--dark)}
+#qm{display:flex;gap:14px;justify-content:space-between;padding:12px 22px 0;font-weight:600;font-size:15px}
+#qt{padding:10px 22px 22px;font-size:clamp(20px,2.7vw,27px);line-height:1.38;letter-spacing:-.012em;min-height:min(11.5em,29vh);max-width:36em}
+#qn{white-space:nowrap}#qt span{display:inline-block;visibility:hidden}#qt .b{font-weight:800}#qt .on{visibility:visible;animation:word .22s ease-out}#qt .un{visibility:visible;opacity:.55;animation:word .3s ease-out}
+@keyframes word{from{opacity:0}}
+#sb .ic{animation:lick .35s ease-in-out infinite alternate;transform-origin:50% 100%}@keyframes lick{from{transform:scale(1,.92) rotate(-4deg)}to{transform:scale(1.04,1.14) rotate(4deg)}}
+.sc.hot{animation:hot .5s ease-in-out infinite alternate}@keyframes hot{to{transform:scale(1.06)}}
+#tr i{transition:background .3s,transform .6s var(--spring,ease-out)}#tr i.n{transform:scaleY(1.7)}
+#rv{background:var(--dark);color:var(--ink);margin:0 8px 8px;border-radius:22px;padding:18px 18px 14px}
+#rv h2{font-size:clamp(27px,4.8vw,42px);margin-bottom:8px}
+.lg{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:3px 0}
+.lg b{min-width:2.4em;font-weight:800}.lg .n{color:#ff8d7c}.lg .y{color:var(--geo)}
+.lg button{min-height:38px;padding:4px 14px;font-size:14px;margin-left:auto}
+#pop{float:right;margin:0 0 6px 14px;background:var(--c);color:var(--dark);border-radius:18px;padding:8px 16px;font-weight:800;font-size:38px;letter-spacing:-.04em;line-height:1.1;text-align:center;}
+#pop small{display:block;font-size:14px;letter-spacing:0;font-weight:600}
+#st{min-height:1.6em;text-align:center;font-weight:500;font-size:17px;color:#dcdae2}
+#af{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;max-width:640px;width:100%;margin:0 auto}
+#af input{font-size:20px;min-height:58px;background:var(--ink);color:var(--dark);border-radius:20px}#af input::placeholder{color:#66646e}
+#af button{background:var(--red);color:var(--dark);border-radius:20px}
+/* The keyboard covers the page instead of shrinking it, so the page is resized to the part that still shows. */
+.kb #app{top:var(--vt,0px);bottom:auto;height:var(--vh,100%)}.kb #bar{top:var(--vt,0px)}
+.kb.ans #bar,.kb.ans #sb,.kb.ans #tr,.kb.ans #st{display:none}.kb.ans #app{padding-top:max(10px,var(--safe,0px));overflow:hidden}
+.kb.ans #game{height:100%;min-height:0;padding-bottom:10px}.kb.ans #qc{flex:0 1 auto;min-height:0;display:flex;flex-direction:column}.kb.ans #tm,.kb.ans #qm{flex:none}.kb.ans #qt{min-height:0;overflow-y:auto;font-size:20px;padding-bottom:16px}.kb.ans #af{flex:none}
+/* Every layer is a plain square with its own width and height, so no browser can stretch it into an oval. */
+#bz{--z:min(230px,58vw,30vh);position:relative;display:block;flex:none;align-self:center;width:var(--z);height:var(--z);min-height:0;margin:auto 0;padding:0;border-radius:50%;background:var(--s1);touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;-webkit-appearance:none;appearance:none}
+#bz span{position:absolute;border-radius:50%;left:calc(var(--z)*.08);top:calc(var(--z)*.08);width:calc(var(--z)*.84);height:calc(var(--z)*.84);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:calc(var(--z)*.17);line-height:1;letter-spacing:-.03em;color:var(--dark);background:var(--red);transition:transform .5s var(--spring,ease-out),background .2s}
+#bz::before{content:"";position:absolute;inset:0;border-radius:50%;background:var(--red);opacity:0}#bz.live::before{animation:breathe 1.9s ease-out infinite}@keyframes breathe{0%{transform:scale(.8);opacity:.42}100%{transform:scale(1.32);opacity:0}}
+#bz:active:not(:disabled){transform:none}
+#bz:active:not(:disabled) span{transform:scale(.86);background:#dd3a25;transition-duration:.05s}
+#bz:disabled{opacity:1}#bz:disabled span{background:var(--s2);color:var(--soft);font-size:calc(var(--z)*.09)}
+#hc{justify-content:center}
+@media(min-width:900px){#qt{min-height:8.2em}}
+</style>
+<main id="game" class="wrap" hidden>
+ <div id="sb"></div><div id="tr" aria-hidden="true"></div>
+ <section id="qc"><div id="tm"><i></i></div><div id="qm"><span id="qk"></span><span id="qn"></span></div>
+  <p id="qt"></p>
+  <div id="rv" hidden><div id="pop" hidden></div><h2 id="an"></h2><div id="lg"></div></div></section>
+ <p id="st" role="status"></p>
+ <form id="af" hidden><input id="ai" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" maxlength="60" aria-label="Your answer" placeholder="Type your answer"><button id="as">Answer</button></form>
+ <button id="bz"><span>Buzz</span></button>
+ <div class="row" id="hc" hidden><button class="go" id="nx">Next question</button><button id="hd">Pause</button></div>
+</main>
+
+<style>
+#carset{padding-bottom:120px}.hint{font-size:15px;color:var(--soft);margin:8px 0 20px}
+select{width:100%;min-height:48px;border:0;border-radius:16px;padding:10px 16px;background:var(--s2);color:var(--ink);font:inherit}
+#carset h2{font-size:22px;margin-bottom:12px}
+.foot{position:fixed;inset:auto 0 0;background:var(--s1);padding:12px 0 max(12px,env(safe-area-inset-bottom,0px))}.foot .wrap{display:flex;gap:16px;align-items:center;justify-content:space-between;color:var(--soft)}.foot button{font-size:18px;padding-inline:30px;min-height:54px;flex:none;background:var(--red);color:var(--dark)}
+#car{display:flex;flex-direction:column;gap:12px;min-height:calc(100% - 4px);padding-bottom:max(16px,env(safe-area-inset-bottom,0px))}
+#cps{display:flex;gap:8px;overflow-x:auto;padding:2px;scrollbar-width:none}
+#cq{flex:1;--c:var(--sci);background:var(--c);color:var(--dark);border-radius:28px;padding:18px 20px;display:flex;flex-direction:column;align-items:center;gap:14px;transition:background .35s}
+.ct{display:flex;justify-content:space-between;gap:14px;width:100%;font-weight:600}
+#cst{display:flex;gap:8px}#cst i{font-style:normal;font-weight:800;font-size:20px;min-width:58px;text-align:center;border-radius:99px;padding:5px 12px;background:#17171a1f}#cst i.on{background:var(--dark);color:var(--ink)}#cst i.by{opacity:.35;text-decoration:line-through}
+#car[data-m=talk] #cring>div{animation:talk 1.1s ease-in-out infinite alternate}@keyframes talk{to{transform:scale(1.07)}}#car[data-m=listen] #cring>div{animation:hear .7s ease-in-out infinite alternate}@keyframes hear{to{transform:scale(1.03)}}
+#cst i{transition:transform .6s var(--spring,ease-out),background .3s}#cst i.on{transform:scale(1.16)}
+@property --f{syntax:"<number>";inherits:true;initial-value:1}#car[data-m=listen] #cring{transition:--f .14s linear}
+#cring{flex:1;display:grid;place-items:center;width:100%;min-height:230px}
+#cring>div{display:grid;place-content:center;text-align:center;gap:6px;width:min(290px,76vw);aspect-ratio:1;border-radius:50%;padding:26px;background:#17171a14}
+#car[data-m=listen] #cring>div{background:conic-gradient(var(--red) calc(var(--f,1)*360deg),#17171a26 0);position:relative;isolation:isolate}#car[data-m=listen] #cring>div::before{content:"";position:absolute;inset:15px;border-radius:50%;background:var(--dark);z-index:-1}#car[data-m=listen] #cring{color:var(--ink)}
+#car[data-m=yes] #cring>div,#car[data-m=no] #cring>div,#car[data-m=end] #cring>div{width:100%;aspect-ratio:auto;border-radius:24px;background:var(--dark);color:var(--ink);padding:34px 18px}
+#cbig{font-weight:800;font-size:clamp(34px,9vw,58px);line-height:1.05;letter-spacing:-.03em;overflow-wrap:anywhere}#csub{font-weight:600;font-size:20px}#car[data-m=yes] #csub{font-size:42px;font-weight:800;color:var(--geo)}
+#ctx{font-size:16px;line-height:1.45;max-width:38em;align-self:stretch;margin-inline:auto}
+#cbt{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#cbt button{min-height:64px;font-size:19px;border-radius:20px;padding-inline:8px}#cgo{grid-column:1/-1;background:var(--red);color:var(--dark)}
+#cmore,#car[data-m=end] #cbt,#car[data-m=end] #cst{display:none}#car[data-m=end] #cmore{display:block;min-height:64px;font-size:19px}
+@media(min-width:800px){#cbt{grid-template-columns:2fr 1fr 1fr 1fr}#cgo{grid-column:auto}}
+#end{padding-bottom:40px}
+#end h1{font-size:clamp(38px,7.4vw,68px);padding-block:10px 20px}
+#end .cols{margin-bottom:14px;align-items:start}#end h2{font-size:22px;margin-bottom:14px}
+#gain{background:var(--pop);color:var(--dark)}
+#gain .big{font-weight:800;font-size:clamp(46px,8vw,64px);letter-spacing:-.05em;line-height:1}
+#gain .bar{background:#17171a26;height:12px;margin:14px 0 8px}#gain .bar i{background:var(--dark);transition-duration:1.4s}
+#gain p{font-weight:600}#gain ul{list-style:none;margin:12px 0 0;padding:0}#gain li{display:flex;justify-content:space-between;padding:2px 0}
+#gain .nb{display:flex;gap:12px;align-items:center;margin-top:12px;background:var(--dark);color:var(--ink);border-radius:18px;padding:10px 14px;line-height:1.3}#gain .nb svg{font-size:28px;color:var(--pop);flex:none}#gain .nb small{display:block;font-size:14px;font-weight:400;color:var(--soft)}
+.res{display:grid;grid-template-columns:32px minmax(0,1fr);gap:5px 12px;align-items:center;margin-bottom:16px}
+.res .t{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px;font-weight:600}.res small{grid-column:2;font-size:14px;color:var(--soft)}.res .bar{grid-column:2}.res .bar i{background:var(--c);animation:grow 1.2s .35s cubic-bezier(.16,1,.3,1) backwards}@keyframes grow{from{width:0}}
+#rvw details{border-top:1px solid var(--s2)}#rvw summary{cursor:pointer;min-height:50px;display:flex;gap:12px;align-items:center;font-weight:600;list-style:none}#rvw summary::-webkit-details-marker{display:none}#rvw summary::before{content:"";flex:none;width:12px;height:12px;border-radius:50%;background:var(--c)}#rvw summary span{margin-left:auto;font-weight:400;font-size:15px;color:var(--soft);white-space:nowrap}#rvw p{padding:0 0 16px 24px;max-width:44em;color:#dcdae2}
+</style>
+<main id="carset" class="wrap" hidden>
+ <div class="head"><div><h1>Car mode</h1><p>Set it up before you drive. After that, it all runs by voice.</p></div></div>
+ <div class="cols">
+  <div class="card"><h2>Players</h2><label class="lab" for="cwho">Names, separated by commas</label><input id="cwho" autocomplete="off" placeholder="Mom, Eli, Zoe"><p class="hint">People take turns. Leave it blank to play as one team.</p>
+   <span class="lab">Answer by voice</span><div class="opts" style="margin-bottom:6px"><button id="cmic"></button></div><p class="hint" id="cmt"></p>
+   <span class="lab">Reader’s voice</span><div class="opts" id="cvo" style="margin:0"></div><p id="cvt" style="margin-top:10px;color:var(--soft);font-size:15px">Tap one to hear it.</p></div>
+  <div class="card"><h2>Questions</h2>
+   <span class="lab">Difficulty</span><div class="opts" id="c-d"></div>
+   <span class="lab">Categories</span><div class="opts" id="c-c"></div>
+   <span class="lab">How many</span><div class="opts" id="c-n"></div>
+   <span class="lab">Reading speed</span><div class="opts" id="c-r"></div>
+   <span class="lab">Points for harder questions</span><div class="opts" id="c-mult" style="margin:0"></div><p id="cmut" style="margin-top:10px;color:var(--soft);font-size:15px"></p></div>
+ </div>
+ <div class="foot"><div class="wrap"><span>Driver: eyes on the road.</span><button id="cstart">Start game</button></div></div>
+</main>
+
+<main id="car" class="wrap" hidden>
+ <div id="cps"></div>
+ <section id="cq"><div class="ct"><span id="ccat"></span><span id="cno"></span></div>
+  <div id="cst" aria-hidden="true"></div>
+  <div id="cring"><div><b id="cbig"></b><span id="csub"></span></div></div>
+  <p id="ctx"></p></section>
+ <div id="cbt"><button id="cgo">Got it</button><button id="cpa">Pause</button><button id="cre">Repeat</button><button id="csk">Skip</button></div>
+ <button id="cmore" class="go">Play another</button>
+</main>
+
+<main id="end" class="wrap" hidden>
+ <h1 id="et"></h1>
+ <div class="cols"><section class="card" id="gain" hidden></section><section class="card"><h2>Scores</h2><div id="rs"></div><div class="row"><button class="go" id="shr" hidden>Share result</button><button class="go" id="again">Play again</button><button id="quit">Home</button></div></section></div>
+ <section class="card"><h2>Every question</h2><div id="rvw"></div></section>
+</main>
+</div>
+<dialog id="pfd" aria-labelledby="pfh"><form id="pfin">
+ <div class="t"><h2 id="pfh"></h2><button id="pfx" type="button">Close</button></div>
+ <div id="pfl"><b id="pflv"></b><span id="xp"></span><span class="bar"><i id="pfb"></i></span></div>
+ <label>Name<input id="name" maxlength="14" autocomplete="off" placeholder="What other players see"></label>
+ <button class="go" id="pfgo">Play</button>
+ <button id="acct" type="button" class="go" hidden>Save your stats</button>
+</form></dialog>
+<dialog id="acd" aria-labelledby="ach"><div id="acin">
+ <div class="t"><h2 id="ach"></h2><button id="acx" type="button">Close</button></div>
+ <p id="acs" role="status"></p>
+ <form id="acf"><label>Username<input id="acu" name="username" maxlength="14" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required></label>
+  <label>Password<input id="acp" name="password" type="password" maxlength="72" required></label><p id="ach2"></p>
+  <button class="go" id="acgo"></button><button id="acsw" type="button"></button></form>
+ <div id="acm" hidden><button id="acout" type="button">Log out</button><button id="acpw" type="button">Change password</button><button id="acdel" type="button">Delete account</button></div>
+ <p id="ace" role="alert"></p>
+</div></dialog>
+<canvas id="fx" aria-hidden="true"></canvas>
+
+<script src="supabase.js"></script>
+<script src="net.js"></script>
+<script src="engine.js"></script>
+<script src="progress.js"></script>
+<script src="account.js"></script>
+<script src="motion.js"></script>
+<script src="car.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
