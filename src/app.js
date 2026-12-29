@@ -349,19 +349,21 @@ let wake = null;
 const lock = async on => { try { if (on) wake = await navigator.wakeLock?.request('screen'); else { await wake?.release(); wake = null; } } catch {} };
 const CO = { d: OPT.d, c: OPT.c, n: [[10, '10'], [20, '20'], [500, 'Until we stop']], r: [[.88, 'Slow'], [1, 'Normal'], [1.15, 'Fast']], mult: OPT.mult };
 const cs = { c: Object.keys(CATS), d: [1, 2], n: 20, r: 1, mult: 0, mic: 1, voice: '', who: '', ...LS('car') };
+if (!cs.rv) { cs.rv = 1; cs.voice = ''; } // Everyone starts on the recorded voice once.
 const paintCar = () => {
   for (const k in CO) html($('c-' + k), CO[k].map(([v, l], i) => `<button data-i="${i}" ${k === 'c' ? `style="--c:var(--${v})"` : ''} aria-pressed="${Array.isArray(cs[k]) ? cs[k].includes(v) : cs[k] === v}">${l}</button>`).join(''));
   text('cmut', cs.mult ? PAYS[cs.mult] : 'Clues are worth 15, 10, then 5.');
   $('cmic').setAttribute('aria-pressed', !!cs.mic && TCar.canHear()); $('cmic').disabled = !TCar.canHear();
   text('cmic', cs.mic && TCar.canHear() ? 'On' : 'Off');
   text('cmt', !TCar.canHear() ? 'This browser can’t listen, so a passenger taps “Got it” instead. Chrome or Safari can.' : cs.mic ? 'Say your answer after each clue. Your browser turns speech into text, which may use Apple’s or Google’s service.' : 'The game reads and waits. A passenger taps “Got it.”');
-  const vs = TCar.voices().slice(0, 10), cur = vs.find(v => v.name === cs.voice) || vs[0];
-  html($('cvo'), vs.map(v => `<button data-v="${esc(v.name)}" aria-pressed="${v === cur}">${esc(TCar.label(v))}</button>`).join('') || '<button aria-pressed="true">Phone’s own voice</button>');
+  const vs = TCar.voices().slice(0, 8).map(v => [v.name, TCar.label(v)]), all = [...Object.entries(TCar.REC), ...vs], now = all.some(v => v[0] === cs.voice) ? cs.voice : all[0][0];
+  html($('cvo'), all.map(([v, l]) => `<button data-v="${esc(v)}" aria-pressed="${v === now}">${esc(l)}</button>`).join(''));
+  text('cvt', now in TCar.REC ? 'Michael is recorded, so he sounds the most natural. Tap a voice to hear it.' : 'This is one of your phone’s own voices. Tap a voice to hear it.');
 };
 const saveCar = () => { LS('car', cs); paintCar(); };
 for (const k in CO) $('c-' + k).onclick = e => { const i = e.target.dataset?.i; if (i === undefined) return; const v = CO[k][i][0]; if (Array.isArray(cs[k])) { const n = cs[k].includes(v) ? cs[k].filter(x => x !== v) : cs[k].concat(v); if (n.length) cs[k] = n; } else cs[k] = v; saveCar(); FX.pop($('c-' + k).children[i], .8, 600); };
 $('cmic').onclick = () => { cs.mic = cs.mic ? 0 : 1; saveCar(); };
-$('cvo').onclick = e => { const b = e.target.closest('button'); if (!b) return; cs.voice = b.dataset.v || ''; saveCar(); TCar.hush(); TCar.speak('Fifteen points on the line. Ready?', { voice: cs.voice, rate: cs.r }, 'up'); };
+$('cvo').onclick = e => { const b = e.target.closest('button'); if (!b) return; cs.voice = b.dataset.v; saveCar(); TCar.hush(); if (cs.voice in TCar.REC) TCar.unlock(); TCar.speak('Fifteen points on the line. Ready?', { voice: cs.voice, rate: cs.r }, 'up'); };
 $('cwho').value = cs.who; $('cwho').onchange = () => { cs.who = $('cwho').value; LS('car', cs); };
 if (TCar.canTalk()) speechSynthesis.addEventListener?.('voiceschanged', () => { if (!$('carset').hidden) paintCar(); });
 $('drive').onclick = () => { paintCar(); show('carset'); };
@@ -389,16 +391,16 @@ addEventListener('visibilitychange', () => { if (!car?.live) return; if (documen
 
 const startCar = guard(async () => {
   await loaded; if (!QS.length) return;
-  if (!TCar.canTalk()) return note('This browser can’t read aloud. Open the page in Chrome or Safari.', 9000);
+  if (!TCar.canTalk() && !window.Audio) return note('This browser can’t read aloud. Open the page in Chrome or Safari.', 9000);
   cs.who = $('cwho').value; LS('car', cs);
-  TCar.speak(' ', { rate: 1 }); beep(520, .1, 'triangle'); lock(true);
+  if (TCar.canTalk()) speechSynthesis.speak(new SpeechSynthesisUtterance(' ')); TCar.unlock(); beep(520, .1, 'triangle'); lock(true);
   let mic = cs.mic && TCar.canHear();
   if (mic) { note('Allow the microphone so you can answer by voice.', 0); mic = await TCar.prime(); note(mic ? '' : 'No microphone, so a passenger can tap “Got it.”', 9000); }
   const names = [...new Set(cs.who.split(/[,\n]| and /).map(x => x.trim().slice(0, 14)).filter(Boolean))].slice(0, 8);
   const ps = (names.length > 1 ? names : [names[0] || 'Your car']).map(n => ({ n, s: 0 }));
   for (const k in view) delete view[k]; view.players = ps;
   show('car');
-  car = new TCar.Car({ qs: QS, deck: TU.makeDeck(QS, { c: cs.c, d: cs.d, n: cs.n }, worn([])), players: ps, mic, voice: cs.voice, rate: cs.r, mult: cs.mult, cats: CATS, show: drawCar,
+  car = new TCar.Car({ qs: QS, deck: TU.makeDeck(QS, { c: cs.c, d: cs.d, n: cs.n }, worn([])), players: ps, mic, voice: cs.voice === '' || cs.voice in TCar.REC || TCar.voices().some(v => v.name === cs.voice) ? cs.voice : '', rate: cs.r, mult: cs.mult, cats: CATS, show: drawCar,
     asked: q => markSeen(q.id), ding: () => beep(980, .09, 'triangle'), chime: ok => ok ? (beep(660, .12, 'triangle'), setTimeout(beep, 120, 880, .25, 'triangle')) : beep(200, .25, 'triangle'),
     lost: () => note('The microphone stopped working, so a passenger can tap “Got it.”', 9000),
     done: (q, pts, first) => { const rec = LS('rec') || {}, x = rec[q.c] = rec[q.c] || [0, 0], t = totals(); x[1]++; if (pts) { x[0]++; t.right++; t.xp += pts + 5; if (first) t.pow++; if (q.d === 3) t.hard++; } LS('rec', rec); LS('tot', t); TAcc.touch(); },

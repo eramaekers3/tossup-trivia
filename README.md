@@ -26,8 +26,10 @@ This uses the live Supabase project, so rooms and accounts you make locally are 
 | `src/car.js` | Car mode: reading aloud and listening |
 | `src/motion.js` | Animations and the load-in screen |
 | `src/questions.json` | The question bank |
+| `src/voice/` | Recorded car mode voice, about 78 MB |
 | `src/icon.svg` | App icon |
 | `build.mjs` | Builds the site into `public/` |
+| `voice/` | How the voice is recorded |
 | `supabase/` | Database tables and the account service |
 | `tests/` | Browser tests. Run with `npm test` |
 
@@ -41,6 +43,8 @@ Each one looks like this:
 - `a` the answer. Underscores mark the part a player has to say
 - `x` other answers to accept
 - `id` its position in the list. Phones remember seen questions by id, so add new ones at the end and don't reorder
+
+If you change a question's wording, record it again (see `voice/README.md`) or car mode will still read the old one.
 
 ## Publishing
 

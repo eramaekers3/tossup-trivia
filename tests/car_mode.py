@@ -8,7 +8,7 @@ window.SpeechRecognition=class{start(){this.on=1;setTimeout(()=>{if(!this.on)ret
 if(location.search.includes('denied'))window.SpeechRecognition=class{start(){setTimeout(()=>this.onerror&&this.onerror({error:'not-allowed'}),30)}abort(){}};
 """
 with sync_playwright() as pw:
-    b=pw.chromium.launch();cx=b.new_context(viewport={'width':390,'height':800},has_touch=True);cx.add_init_script(MOCK)
+    b=pw.chromium.launch();cx=b.new_context(viewport={'width':390,'height':800},has_touch=True);cx.add_init_script(MOCK+"\nif(!localStorage['tossup.car'])localStorage['tossup.car']=JSON.stringify({rv:1,voice:'Samantha'});")
     p=cx.new_page();errs=[];p.on('pageerror',lambda e:errs.append(str(e)));p.on('console',lambda m:m.type=='error' and 'ERR_' not in m.text and errs.append(m.text))
     p.goto('http://localhost:8124/index.html');p.wait_for_timeout(500);p.screenshot(path='c_home.png',full_page=True)
     qs=json.load(open('../src/questions.json'))
