@@ -15,6 +15,7 @@ writeFileSync('public/account.js', readFileSync('src/account.js', 'utf8').replac
 const questions = JSON.parse(readFileSync('src/questions.json', 'utf8'));
 questions.forEach((q, i) => { if (q.id !== i) throw new Error(`Question ${i} has id ${q.id}. Ids must match their order.`); });
 writeFileSync('public/questions.json', JSON.stringify(questions));
+for (const f of ['ort.wasm.min.js', 'ort-wasm-simd-threaded.mjs', 'ort-wasm-simd-threaded.wasm']) copyFileSync('node_modules/onnxruntime-web/dist/' + f, 'public/ear/' + f);
 copyFileSync('node_modules/@supabase/supabase-js/dist/umd/supabase.js', 'public/supabase.js');
 
 const svg = readFileSync('src/icon.svg');

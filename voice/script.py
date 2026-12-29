@@ -28,7 +28,7 @@ CORE = ['Welcome to Tossup! Say your answer after each clue. If you need me, jus
         'Welcome to Tossup! Call out your answers after each clue. Here we go!',
         'Fifteen points on the line. Ready?', 'Next question.', 'And that’s the game!', 'It’s tied at the top.', 'You are racking up the points!',
         'Wow, first clue!', 'Yes! So fast!', 'Nailed it!', 'Correct!', 'Yes!', 'That’s it!', 'You got it!', 'The answer is…', 'Oh, tough one.', 'So close.', 'Not this time.']
-CORE += [c + '.' for c in CATS] + [f'{n} points.' for n in (5, 10, 15, 20, 25, 30, 45)]
+CORE += ['~yes', '~no', '~go', '~150', '~300', '~900'] + [c + '.' for c in CATS] + [f'{n} points.' for n in (5, 10, 15, 20, 25, 30, 45)]
 CORE += [f'{w} {n}.' for n in range(1, 61) for w in ('Question', 'Number')]
 CORE += [x for n in range(1, 9) for x in (f'Player {n}, you’re up.', f'Player {n} is in the lead.')]
 SCORES = [f'You have {n} points.' for n in range(0, 605, 5)] + [f'With {n} points.' for n in range(0, 605, 5)]

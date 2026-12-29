@@ -1,6 +1,6 @@
 {
   "name": "tossup-trivia",
-  "version": "5.3.0",
+  "version": "5.4.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@supabase/supabase-js": "2.57.4",
+    "onnxruntime-web": "1.31.1",
     "sharp": "0.35.6"
   }
 }

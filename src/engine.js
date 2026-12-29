@@ -51,17 +51,6 @@ const judge = (q, text) => {
 /* Speech comes back with filler words, several guesses at once and odd spellings. */
 const FILL = /^(is it|it is|its|is that|what is|who is|what are|whats|whos|um|uh|oh|i think|i think its|maybe|the answer is|answer is|that is|thats|like|i know|probably)\s+(the |a |an )?/;
 const sound = s => { const t = s.replace(/ /g, '').replace(/ph/g, 'f').replace(/[cqk]+h?/g, 'k').replace(/x/g, 'ks').replace(/z/g, 's').replace(/[wh]/g, ''); return t[0] + t.slice(1).replace(/[aeiouy]/g, '').replace(/(.)\1+/g, '$1'); };
-const judgeSpoken = (q, alts) => {
-  const ok = accepted(q), whole = [norm(q.a.replace(/_/g, '')), ...(q.a.includes('_') ? [] : q.x.map(norm))].filter(k => k.length > 3);
-  return alts.some(raw => {
-    let g = norm(raw), was; do { was = g; g = g.replace(FILL, ''); } while (g !== was);
-    if (!g) return false;
-    if (judge(q, g)) return true;
-    if (known?.has(g)) return false;
-    if (whole.some(k => (' ' + g + ' ').includes(' ' + k + ' '))) return true;
-    return !known?.has(g) && ok.some(k => { const a = sound(k); return a.length > 3 && !/\d/.test(k) && a === sound(g); });
-  });
-};
 
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const pool = (qs, set) => qs.filter(q => set.c.includes(q.c) && set.d.includes(q.d));
@@ -227,5 +216,5 @@ class Host {
 /* Harder questions can pay more: 0 the same for all, 1 adds 5 per level, 2 multiplies by the level. */
 const worth = (b, d, m) => m === 1 ? b + (d - 1) * 5 : m === 2 ? b * d : b;
 
-root.TU = { worth, parts, norm, lev, judge, judgeSpoken, setBank, pool, makeDeck, dailyDeck, newGame, Host, END_MS, ANS_MS, REVEAL_MS, MAX_PLAYERS };
+root.TU = { worth, parts, norm, lev, judge, setBank, pool, makeDeck, dailyDeck, newGame, Host, END_MS, ANS_MS, REVEAL_MS, MAX_PLAYERS };
 })(typeof window === 'undefined' ? globalThis : window);
