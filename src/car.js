@@ -33,7 +33,7 @@ const phone = (text, o) => new Promise(done => {
 /* ---------- the recorded voice ----------
    Every line is recorded ahead of time (see voice/). Each file holds several clips back to back, and index.json says where
    each one starts. A line is plain text, a chime or silence like "~yes", or { q, part, t } for a piece of a question. */
-const REC = { michael: 'Michael' }, DIR = 'voice/michael/', V = '?v=3';   // Raise V when the recordings change.
+const REC = { michael: 'Michael' }, DIR = 'voice/michael/', V = '?v=4';   // Raise V when the recordings change.
 const isRec = o => !o.voice || o.voice in REC;
 let index = null, asking = null;
 const files = new Map();
@@ -101,7 +101,7 @@ const wake = () => warm = warm || (async () => {
   const w = new Worker('ear/worker.js?v=2'), up = new Promise((ok, no) => { w.onmessage = ({ data: d }) => d.ready ? ok() : d.error ? fail(d.error) : onEar?.(d); w.onerror = e => fail(e.message || 'worker');
     /* If it ever breaks, throw it away, so the next turn starts a fresh one. */
     const fail = m => { no(new Error(m)); w.terminate(); if (ear === w) { ear = warm = null; onEar?.({ error: m }); } }; });
-  w.postMessage({ load: 1 }); [book] = await Promise.all([fetch('ear/words.json?v=2').then(r => r.json()), up]); ear = w;
+  w.postMessage({ load: 1 }); [book] = await Promise.all([fetch('ear/words.json?v=3').then(r => r.json()), up]); ear = w;
 })().catch(e => { warm = null; throw e; });
 
 let mic = null;
@@ -199,7 +199,7 @@ class Car {
     for (this.i = 0; this.live && this.i < this.deck.length; this.i++) {
       const q = this.q = this.qs[this.deck[this.i]], parts = clues(q), who = this.players[this.i % this.players.length];
       this.who = who; this.asked(q); fetchAhead(this.deck.slice(this.i, this.i + 4).map(d => this.qs[d].id));
-      let won = -1, s = 0, intro = [team ? this.i < 60 ? pick([`Question ${this.i + 1}.`, `Number ${this.i + 1}.`]) : 'Next question.' : `${this.called(who)}, you’re up.`, this.cats[q.c] + '.', '~300'];
+      let won = -1, s = 0, intro = [team ? this.i < 60 ? pick([`Question ${this.i + 1}.`, `Number ${this.i + 1}.`]) : 'Next question.' : `${this.called(who)}, you’re up.`, this.cats[q.c] + '.', ...(q.r ? [/\W$/.test(q.r) ? q.r : q.r + '.'] : []), '~300'];
       while (this.live && s < 3 && won < 0) {
         this.show({ mode: 'talk', stage: s, q, text: parts.slice(0, s + 1), who, team });
         const lines = [...intro, { q: q.id, part: s, t: parts[s] }, '~go'];

@@ -171,7 +171,7 @@ const drawGame = () => {
   for (const c of $('sb').children) { const id = c.dataset.id; if (id in was && was[id] !== drawGame.s[id]) { const up = drawGame.s[id] > was[id]; FX.count(c.querySelector('b'), drawGame.s[id], was[id], 700); FX.go(c, up ? [{ transform: 'none' }, { transform: 'translateY(-7px) scale(1.12)' }, { transform: 'none' }] : [{ transform: 'none' }, { transform: 'translateY(5px) scale(.9)' }, { transform: 'none' }], 620, FX.SOFT); } }
   html($('tr'), g.deck.map((_, i) => `<i class="${i === g.qi ? 'n' : i > g.qi ? '' : g.hist[i] && g.hist[i][0] === pid ? 'w' : 'x'}"></i>`).join(''));
   $('qc').style.setProperty('--c', `var(--${q.c})`);
-  text('qn', `${g.qi + 1} of ${g.deck.length}`); text('qk', `${CATS[q.c]}, ${LEVELS[q.d].toLowerCase()}${extra(q.d, g.set.mult)}`);
+  text('qn', `${g.qi + 1} of ${g.deck.length}`); text('qk', `${q.r || CATS[q.c]}, ${LEVELS[q.d].toLowerCase()}${extra(q.d, g.set.mult)}`);
   const ws = $('qt').children; for (let i = 0; i < N; i++) { const c = (i < power ? 'b ' : '') + (i < pos ? 'on' : end ? 'un' : ''); if (ws[i].className !== c) ws[i].className = c; }
 
   const mine = g.who === pid, trying = pending === k && !mine && g.ph === 'read' && !isOut();
@@ -375,7 +375,7 @@ const drawCar = p => {
   $('car').dataset.m = v.mode; if (q) $('cq').style.setProperty('--c', `var(--${q.c})`);
   html($('cps'), (v.players || []).map((x, i) => `<span class="sc ${v.who === x && v.players.length > 1 ? 'me' : ''}"><span class="av" style="background:${COLORS[i % 8]}">${esc(x.n[0].toUpperCase())}</span><span>${esc(x.n)}</span><b>${x.s}</b></span>`).join(''));
   html($('cst'), TCar.PTS.map(n => q ? TU.worth(n, q.d, cs.mult) : n).map((n, i) => `<i class="${i === v.stage ? 'on' : i < v.stage ? 'by' : ''}">${n}</i>`).join(''));
-  text('ccat', q ? CATS[q.c] : 'Car mode'); text('cno', car && car.i >= 0 ? car.deck.length > 400 ? `Question ${car.i + 1}` : `${car.i + 1} of ${car.deck.length}` : '');
+  text('ccat', q ? q.r || CATS[q.c] : 'Car mode'); text('cno', car && car.i >= 0 ? car.deck.length > 400 ? `Question ${car.i + 1}` : `${car.i + 1} of ${car.deck.length}` : '');
   const fin = v.mode === 'yes' || v.mode === 'no';
   const big0 = $('cbig').textContent;
   text('cbig', fin ? v.answer : v.mode === 'listen' ? 'Say it' : v.mode === 'think' ? 'Any guesses?' : v.mode === 'paused' ? 'Paused' : v.who && !v.team && q ? v.who.n : 'Listen');

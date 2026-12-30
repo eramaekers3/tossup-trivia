@@ -55,10 +55,24 @@ const sound = s => { const t = s.replace(/ /g, '').replace(/ph/g, 'f').replace(/
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const pool = (qs, set) => qs.filter(q => set.c.includes(q.c) && set.d.includes(q.d));
 
+/* Takes turns between questions from a named round and plain ones, and between the rounds, as long as they're equally fresh. */
+const mixRounds = (ids, qs, w) => {
+  const out = [], level = new Map();
+  ids.forEach(i => { const k = Math.floor(w.get(i) || 0); level.set(k, (level.get(k) || []).concat(i)); });
+  for (const k of [...level.keys()].sort((a, b) => a - b)) {
+    const l = level.get(k), plain = l.filter(i => !qs[i].r), by = {}, named = []; let flip = Math.random() < .5;
+    l.forEach(i => { const r = qs[i].r; if (r) (by[r] = by[r] || []).push(i); });
+    while (Object.keys(by).length) for (const r of shuffle(Object.keys(by))) { named.push(by[r].shift()); if (!by[r].length) delete by[r]; }
+    while (plain.length || named.length) { const from = (flip = !flip) ? [named, plain] : [plain, named]; out.push((from[0].length ? from[0] : from[1]).shift()); }
+  }
+  return out;
+};
+
 /* Spreads categories evenly. `worn` maps a question id to how familiar it is to the people playing; the freshest come first. */
 const makeDeck = (qs, set, worn) => {
   const by = {}, w = worn || new Map();
   shuffle(pool(qs, set)).sort((a, b) => (w.get(a.id) || 0) - (w.get(b.id) || 0)).forEach(q => (by[q.c] = by[q.c] || []).push(q.id));
+  for (const c in by) by[c] = mixRounds(by[c], qs, w);
   const deck = []; let cats = shuffle(Object.keys(by));
   while (deck.length < set.n && cats.length) {
     /* A category that has run out of fresh questions waits while others still have some. */
@@ -125,7 +139,7 @@ class Host {
     if (this.plan[id]) return this.plan[id];
     const q = this.q(), { words } = parts(q), N = words.length, know = Math.random() < [0, .72, .5, .32][q.d];
     const w = know ? Math.round(N * (.42 + Math.random() * .62)) : Math.random() < .16 ? Math.round(N * (.5 + Math.random() * .4)) : 1e9;
-    const same = this.qs.filter(x => x.c === q.c && x.id !== q.id);
+    const same = this.qs.filter(x => (q.r ? x.r === q.r : x.c === q.c && !x.r) && x.id !== q.id);
     return this.plan[id] = { w, wait: 1300 + Math.random() * 1800, lag: Math.random() * 1500,
       t: (know ? q.a : same[Math.random() * same.length | 0].a).replace(/_/g, '') };
   }

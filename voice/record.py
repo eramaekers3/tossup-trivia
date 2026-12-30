@@ -36,7 +36,7 @@ def tone(t):
     return {'~go': lambda: np.concatenate([np.zeros(1200), note(988, 170, .3)]), '~yes': lambda: np.concatenate([note(660, 130, .3), note(990, 330, .34)]), '~no': lambda: np.concatenate([note(311, 150, .3), note(233, 300, .32)])}[t]()
 def path(t): return f'{out}/{hashlib.sha1(t.encode()).hexdigest()[:16]}.mp3'
 SINCE = int(os.environ.get('SINCE') or 0)   # Set it to a question's id to record only the questions from there on.
-lines = [t for q in BANK if q['id'] >= SINCE for t in question(q)] + ([] if SINCE else CORE + SCORES + [t for n in NAMES for t in name(n)])
+lines = [t for q in BANK if q['id'] >= SINCE for t in question(q)] + (ROUNDS if SINCE else CORE + SCORES + [t for n in NAMES for t in name(n)])
 lines = list(dict.fromkeys(lines))
 if __name__ == '__main__':
     todo = [t for i, t in enumerate(lines) if i % of == part and not os.path.exists(path(t))]; t0 = time.time(); sec = 0
