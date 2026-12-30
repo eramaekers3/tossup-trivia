@@ -1,6 +1,6 @@
 # Tossup trivia
 
-Live multiplayer quiz bowl with 1,560 questions. Play it at https://tossup-trivia.vercel.app
+Live multiplayer quiz bowl with 1,969 questions. Play it at https://tossup-trivia.vercel.app
 
 No framework: plain HTML, CSS and JavaScript. Hosted on Vercel, with Supabase for live rooms and optional accounts.
 

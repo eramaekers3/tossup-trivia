@@ -10,9 +10,17 @@ CARD = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nin
 def roman(s):
     v = {'I': 1, 'V': 5, 'X': 10}; return sum(-v[a] if v[a] < v.get(b, 0) else v[a] for a, b in zip(s, s[1:] + ' '))
 RULERS = 'Elizabeth|Nicholas|Francis|Charles|James|Napoleon|Philip|Henry|Catherine|Peter|Cyrus|Darius|Alexander|Leopold|Wilhelm|William|Otto|Justinian|George|Edward|Mary|Ptolemy|Ramses|Pedro|Frederick|Constantine|Louis|Richard|Xerxes|Haile Selassie|Franz Joseph|Urban|Clement|Pius|Leo|Gregory|Julius|Sixtus'
-SAY = {'VSEPR': '[VSEPR](/vˈɛspəɹ/)', 'SAMO': '[SAMO](/sˈAmO/)', 'NP-complete': 'N P complete', '[4+2]': 'four plus two', '1.00': 'one point zero zero', 'Melencolia I ': 'Melencolia One ', 'Either/Or': 'Either Or', 'IKEA': '[IKEA](/ˌIkˈiə/)', '490 BC': 'four ninety BC', '480 BC': 'four eighty BC'}
+SAY = {'AC/DC': '[A](/ˈA/) C D C', 'clay, not lead': 'clay, not [lead](/lˈɛd/)', 'works combines': 'works [combines](/kˈɑmbInz/)', 'coquí': '[coquí](/kOkˈi/)', 'saguaro': '[saguaro](/səwˈɑɹO/)', 'pluribus unum': 'pluribus [unum](/ˈunəm/)', 'Monsters, Inc..': 'Monsters Ink.', 'A, A, B, B, A': '[A](/ˈA/), [A](/ˈA/), B, B, [A](/ˈA/)', 'Monsters, Inc': 'Monsters Ink', 'Wind-Up': '[Wind](/wˈInd/) Up', 'VSEPR': '[VSEPR](/vˈɛspəɹ/)', 'SAMO': '[SAMO](/sˈAmO/)', 'NP-complete': 'N P complete', '[4+2]': 'four plus two', '1.00': 'one point zero zero', 'Melencolia I ': 'Melencolia One ', 'Either/Or': 'Either Or', 'IKEA': '[IKEA](/ˌIkˈiə/)', '490 BC': 'four ninety BC', '480 BC': 'four eighty BC'}
+# Names the voice model gets wrong, by sound. Whole words only.
+PHON = dict(x.split('=') for x in """Abebe=əbˈAbA Amartya=əmˈɑɹtjə Anatevka=ˌænətˈɛvkə Atreides=ətɹˈAdiz Adwa=ˈædwə Bifröst=bˈɪfɹɑst Binet=bɪnˈA Boccaccio=bOkˈɑʧiO Breitenfeld=bɹˈItənfˌɛlt
+Canio=kˈɑnjO Cesario=sɛzˈɑɹiO Château=ʃætˈO Dantès=dɑntˈɛs Dirac=dɪɹˈæk Elie=ˈɛli Wiesel=vizˈɛl Frege=fɹˈAɡə Gehrig=ɡˈɛɹɪɡ Gombe=ɡˈɑmbA Grizabella=ɡɹˌɪzəbˈɛlə Gustavus=ɡʌstˈAvəs Gymnopédies=ʒˌimnOpˈAdi
+Habermas=hˈɑbəɹmɑs Haruki=hɑɹˈuki Huygens=hˈIɡənz Itasca=Itˈæskə Ixion=ɪksˈIən Juárez=hwˈɑɹɛz Jürgen=jˈɜɹɡən Kahanamoku=kəhˌɑnəmˈOku Kaieteur=kˌItˈʊɹ Kamchatka=kæmʧˈætkə Kowalski=kəwˈɔlski
+Lorelei=lˈɔɹəlˌI Lech=lˈɛk Mahfouz=mɑfˈuz Mahishasura=məhˌiʃəsˈʊɹə Mahomes=məhˈOmz Maurier=mˈɔɹiˌA Meleager=mˌɛliˈAɡəɹ Michaelis=mɪkˈAlɪs Monod=mɔnˈO Morgause=mɔɹɡˈɔz Mswati=əmswˈɑti Murakami=mˌʊɹəkˈɑmi
+Naguib=nəɡˈib Ndembu=əndˈɛmbu Okhotsk=Okˈɑtsk Ozu=ˈOzu Pagliacci=pˌɑliˈɑʧi Pétain=pAtˈæn Polynices=pˌɑlɪnˈIsiz Porfiry=pˈɔɹfəɹi Rakhsh=ɹˈækʃ Rapunzel=ɹəpˈʌnzᵊl Reis=ɹˈAs Rublev=ɹublˈAv Rowley=ɹˈWli Salome=səlˈOmi Satie=sɑtˈi
+Scuola=skwˈOlə Tevye=tˈɛvjə Timur=tɪmˈʊɹ Titano=titˈɑnO Uros=ˈuɹOs Veronese=vˌɛɹOnˈAzi Verdun=vɜɹdˈʌn giubba=ʤˈubə Wałęsa=vɑwˈɛnsə Yasujirō=jˌɑsuʤˈiɹO Yunque=jˈuŋkA Zetian=zətjˈɛn Zosima=zOsˈimə Zátopek=zˈɑtOpˌɛk""".split())
 def spoken(t):
     for a, b in SAY.items(): t = t.replace(a, b)
+    t = re.sub(r'(?<![\w\[])(' + '|'.join(PHON) + r")(?![\w\]])", lambda m: f'[{m[1]}](/{PHON[m[1]]}/)', t)
     t = re.sub(r'\b(War|Part|Act|Apollo|Type|Volume|Chapter|Mark|Final Fantasy|Rocky|Saturn) ([IVX]+)\b', lambda m: f'{m[1]} {CARD[roman(m[2])]}', t)
     t = re.sub(r'\b(' + RULERS + r') ([IVX]+)\b', lambda m: f'{m[1]} the {ORD[roman(m[2])]}', t)
     t = re.sub(r'\b([A-Z][a-zé]+) (I[IVX]+|V[I]+|X[IVX]+)\b', lambda m: f'{m[1]} the {ORD[roman(m[2])]}', t)

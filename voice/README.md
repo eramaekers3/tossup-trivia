@@ -8,7 +8,8 @@ Every line is recorded ahead of time, so phones only play audio files.
 - `pack.py` joins the clips into `src/voice/michael`
 
 To record again after changing questions, run the **Record voice** workflow in the Actions tab. It saves the clips to
-branches named `voice-part-0` to `voice-part-15`. Put the files from all of them in one folder, then:
+branches named `voice-part-0` to `voice-part-15`. To record only new questions, give it the id of the first one. Put the
+files from all of them in one folder, along with any clips you already had, then:
 
 ```
 python voice/pack.py CLIPS_FOLDER src/voice/michael

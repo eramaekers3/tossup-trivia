@@ -33,7 +33,7 @@ const phone = (text, o) => new Promise(done => {
 /* ---------- the recorded voice ----------
    Every line is recorded ahead of time (see voice/). Each file holds several clips back to back, and index.json says where
    each one starts. A line is plain text, a chime or silence like "~yes", or { q, part, t } for a piece of a question. */
-const REC = { michael: 'Michael' }, DIR = 'voice/michael/', V = '?v=2';   // Raise V when the recordings change.
+const REC = { michael: 'Michael' }, DIR = 'voice/michael/', V = '?v=3';   // Raise V when the recordings change.
 const isRec = o => !o.voice || o.voice in REC;
 let index = null, asking = null;
 const files = new Map();
@@ -101,7 +101,7 @@ const wake = () => warm = warm || (async () => {
   const w = new Worker('ear/worker.js?v=1'), up = new Promise((ok, no) => { w.onmessage = ({ data: d }) => d.ready ? ok() : d.error ? fail(d.error) : onEar?.(d); w.onerror = e => fail(e.message || 'worker');
     /* If it ever breaks, throw it away, so the next turn starts a fresh one. */
     const fail = m => { no(new Error(m)); w.terminate(); if (ear === w) { ear = warm = null; onEar?.({ error: m }); } }; });
-  w.postMessage({ load: 1 }); [book] = await Promise.all([fetch('ear/words.json?v=1').then(r => r.json()), up]); ear = w;
+  w.postMessage({ load: 1 }); [book] = await Promise.all([fetch('ear/words.json?v=2').then(r => r.json()), up]); ear = w;
 })().catch(e => { warm = null; throw e; });
 
 let mic = null;
