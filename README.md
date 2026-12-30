@@ -27,7 +27,7 @@ This uses the live Supabase project, so rooms and accounts you make locally are 
 | `src/motion.js` | Animations and the load-in screen |
 | `src/questions.json` | The question bank |
 | `src/ear/` | Listens for answers on the phone itself, about 11 MB (models from [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx), Apache 2.0) |
-| `src/voice/` | Recorded car mode voice, about 98 MB |
+| `src/voice/` | Recorded car mode voice, about 115 MB |
 | `src/icon.svg` | App icon |
 | `build.mjs` | Builds the site into `public/` |
 | `voice/` | How the voice is recorded |
