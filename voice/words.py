@@ -23,7 +23,8 @@ def letters(t):
     return sp.encode(t) if t else []
 def forms(q):
     m = re.search('_(.+?)_', q['a']); r = [m[1] if m else q['a']] + q['x']
-    return list(dict.fromkeys(re.sub(r'^(the|a|an) ', '', x, flags=re.I) for x in r))
+    r = list(dict.fromkeys(re.sub(r'^(the|a|an) ', '', x, flags=re.I) for x in r))
+    return [x for x in r if len(x) > 1] or r   # a lone letter would match almost anything
 def apart(a, b):
     d = list(range(len(b) + 1))
     for i, x in enumerate(a, 1):

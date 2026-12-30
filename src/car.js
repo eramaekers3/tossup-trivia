@@ -98,7 +98,7 @@ const hush = () => { turn++; stopNow?.(); if (canTalk()) speechSynthesis.cancel(
 const canHear = () => !!(navigator.mediaDevices?.getUserMedia && root.Worker && root.WebAssembly && root.AudioContext && root.AudioWorkletNode);
 let ear = null, book = null, warm = null, onEar = null, turns = 0, micId = '';
 const wake = () => warm = warm || (async () => {
-  const w = new Worker('ear/worker.js?v=1'), up = new Promise((ok, no) => { w.onmessage = ({ data: d }) => d.ready ? ok() : d.error ? fail(d.error) : onEar?.(d); w.onerror = e => fail(e.message || 'worker');
+  const w = new Worker('ear/worker.js?v=2'), up = new Promise((ok, no) => { w.onmessage = ({ data: d }) => d.ready ? ok() : d.error ? fail(d.error) : onEar?.(d); w.onerror = e => fail(e.message || 'worker');
     /* If it ever breaks, throw it away, so the next turn starts a fresh one. */
     const fail = m => { no(new Error(m)); w.terminate(); if (ear === w) { ear = warm = null; onEar?.({ error: m }); } }; });
   w.postMessage({ load: 1 }); [book] = await Promise.all([fetch('ear/words.json?v=2').then(r => r.json()), up]); ear = w;

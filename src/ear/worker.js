@@ -91,8 +91,8 @@ class Ear {
     while (this.F.length >= 45) { const x = new Float32Array(45 * 80); for (let i = 0; i < 45; i++) x.set(this.F[i], i * 80); this.F.splice(0, 32); await this.m[0].hear(x); await this.m[1].hear(x); }   // never at once: they share memory, and running together corrupts it
     return this.score();
   }
-  /* Best score so far for each kind of word */
-  score() { const r = {}; this.words.forEach((w, i) => { const s = this.m.map(m => m.t.find(t => t.i === i)?.best), v = s[1] === undefined ? 2 * s[0] - 1 : s[0] === undefined ? 2 * s[1] - 1 : s[0] + s[1]; r[w.k] = Math.max(r[w.k] ?? LOW, v); }); return r; }
+  /* Best score so far for each kind of word. Very short answers turn up inside other words, so they have to be clearer. */
+  score() { const r = {}; this.words.forEach((w, i) => { const s = this.m.map(m => m.t.find(t => t.i === i)?.best), v = (s[1] === undefined ? 2 * s[0] - 1 : s[0] === undefined ? 2 * s[1] - 1 : s[0] + s[1]) - (w.k !== 'ok' ? 0 : w.p.length < 3 ? 3 : w.p.length < 4 ? 1 : 0); r[w.k] = Math.max(r[w.k] ?? LOW, v); }); return r; }
   /* What was said, if anything. An answer waits a moment, so a different one that sounds like it ("Kansas" for "Canada") can win. */
   decide(end) {
     const s = this.score(), hit = Object.keys(NEED).filter(k => s[k] > NEED[k]).sort((a, b) => s[b] - NEED[b] - s[a] + NEED[a])[0];
