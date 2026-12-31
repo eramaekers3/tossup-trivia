@@ -8,5 +8,5 @@ trap 'kill $S' EXIT
 sleep 1; cd tests
 echo "== accounts (real Supabase library, stand-in server)"; python3 accounts.py
 cp mock.js ../public/supabase.js   # stand-in for live rooms, so tests never touch the real project
-for t in scoring keyboard daily multiplayer car_mode recorded_voice; do echo "== $t"; python3 $t.py; done
+for t in scoring keyboard daily multiplayer buzzer car_mode recorded_voice; do echo "== $t"; python3 $t.py; done
 cp ../node_modules/@supabase/supabase-js/dist/umd/supabase.js ../public/supabase.js

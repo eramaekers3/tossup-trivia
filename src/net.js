@@ -21,7 +21,16 @@ window.TossupNet = {
     /* A newcomer says hi: the host answers at once, everyone else spreads out over a few seconds. */
     ch.on('broadcast', { event: 'hi' }, () => setTimeout(push, mine.g ? 0 : 400 + Math.random() * 3000));
     ch.on('broadcast', { event: 'bye' }, ({ payload: m }) => { if (m && others[m.peer]) { delete others[m.peer]; gone.add(m.peer); } });
-    const beat = setInterval(() => { if (Date.now() - last > 7500) push(); for (const k in others) if (Date.now() - others[k].t > 26000) delete others[k]; }, 1000);
+    /* Clock check with the host: ask what time it is there, and halve the round trip. The quickest reply is the most exact. */
+    let clk = '', best = [], tick = 0;
+    const ask = () => { if (clk) raw('t', { to: clk, me: peer, c: Date.now() }); };
+    ch.on('broadcast', { event: 't' }, ({ payload: m }) => { if (m && m.to === peer) raw('u', { to: m.me, from: peer, c: m.c, h: Date.now() }); });
+    ch.on('broadcast', { event: 'u' }, ({ payload: m }) => {
+      if (!m || m.to !== peer || m.from !== clk || !(m.c > 0) || !(m.h > 0)) return;
+      const now = Date.now(), rtt = now - m.c; if (rtt < 0 || rtt > 5000) return;
+      best.push({ rtt, off: now - rtt / 2 - m.h }); if (best.length > 8) best.shift();
+    });
+    const beat = setInterval(() => { if (clk && (best.length < 5 || ++tick % 20 === 0)) ask(); if (Date.now() - last > 7500) push(); for (const k in others) if (Date.now() - others[k].t > 26000) delete others[k]; }, 1000);
     const bye = () => raw('bye', { peer });
     addEventListener('pagehide', bye);
     addEventListener('pageshow', e => { if (e.persisted && !closed) push(); });
@@ -29,6 +38,9 @@ window.TossupNet = {
       set(patch) { for (const k in patch) if (patch[k] === null) delete mine[k]; else mine[k] = patch[k]; const typing = patch.a && !patch.a.f && !('b' in patch); soon(typing ? 700 : 0); },
       peers: () => [{ peer, mine: true, p: mine }, ...Object.entries(others).map(([k, v]) => ({ peer: k, mine: false, p: v.p }))],
       left: id => gone.has(id),
+      sync(id) { if (id !== clk) { clk = id; best = []; ask(); setTimeout(ask, 250); setTimeout(ask, 550); } },
+      /* off: how far this clock runs ahead of the host's. lag: a normal round trip. */
+      clock() { if (!best.length) return null; const s = best.slice().sort((a, b) => a.rtt - b.rtt); return { off: s[0].off, lag: s[s.length >> 1].rtt }; },
       leave() { bye(); closed = true; clearInterval(beat); clearTimeout(timer); removeEventListener('pagehide', bye); setTimeout(() => client.removeChannel(ch), 300); }
     };
     return new Promise((ok, no) => {

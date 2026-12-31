@@ -1,2 +1,2 @@
-window.supabase={createClient:()=>({removeChannel(){},channel(n){const bc=new BroadcastChannel(n),h={};window.__sent=0;bc.onmessage=e=>setTimeout(()=>h[e.data.event]?.({payload:e.data.payload}),40+Math.random()*60);
-const c={on(_,f,cb){h[f.event]=cb;return c},send(m){window.__sent++;bc.postMessage(JSON.parse(JSON.stringify(m)))},subscribe(cb){setTimeout(()=>cb('SUBSCRIBED'),80);return c}};return c}})};
+window.supabase={createClient:()=>({removeChannel(){},channel(n){const bc=new BroadcastChannel(n),h={};window.__sent=0;bc.onmessage=e=>setTimeout(()=>h[e.data.event]?.({payload:e.data.payload}),(window.__lag??40)+Math.random()*(window.__lag?40:60));
+const c={on(_,f,cb){h[f.event]=cb;return c},send(m){window.__sent++;const c=JSON.parse(JSON.stringify(m));setTimeout(()=>bc.postMessage(c),window.__lag||0)},subscribe(cb){setTimeout(()=>cb('SUBSCRIBED'),80);return c}};return c}})};

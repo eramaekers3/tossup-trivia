@@ -210,7 +210,7 @@ html,body{overflow:hidden;background:var(--bg)}
 #st{min-height:1.6em;text-align:center;font-weight:500;font-size:17px;color:#dcdae2}
 #af{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;max-width:640px;width:100%;margin:0 auto}
 #af input{font-size:20px;min-height:58px;background:var(--ink);color:var(--dark);border-radius:20px}#af input::placeholder{color:#66646e}
-#af button{background:var(--red);color:var(--dark);border-radius:20px}
+#af button{background:var(--red);color:var(--dark);border-radius:20px}#af.wait{grid-template-columns:minmax(0,1fr)}#af.wait input{background:var(--s1);outline:none!important;box-shadow:none!important;color:transparent;caret-color:transparent;text-align:center}#af.wait input::placeholder{color:var(--soft)}#af.wait button{display:none}
 /* The keyboard covers the page instead of shrinking it, so the page is resized to the part that still shows. */
 .kb #app{top:var(--vt,0px);bottom:auto;height:var(--vh,100%)}.kb #bar{top:var(--vt,0px)}
 .kb.ans #bar,.kb.ans #sb,.kb.ans #tr,.kb.ans #st{display:none}.kb.ans #app{padding-top:max(10px,var(--safe,0px));overflow:hidden}

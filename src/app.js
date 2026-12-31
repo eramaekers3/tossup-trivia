@@ -24,6 +24,7 @@ const colorOf = id => COLORS[Math.max(0, Object.keys(g.sc).indexOf(id)) % COLORS
 const av = id => `<span class="av" style="background:${colorOf(id)}">${esc((g.sc[id]?.n || '?')[0].toUpperCase())}</span>`;
 const nm = id => id === pid ? 'You' : g.sc[id]?.n || 'Someone';
 const key = () => g.gid + ':' + g.qi;
+let pressed = 0, resent = 0, held = false, beat = '', beatBy = '';
 const hostNow = () => Date.now() - off;
 
 /* ---------- sound ---------- */
@@ -54,9 +55,9 @@ const worn = packs => {
   return m;
 };
 const totals = () => ({ ...TP.blank(), ...LS('tot') });
-const reset = () => { pending = sentKey = lastBeep = pub = hostPeer = counted = ''; off = 0; seenNow = 0; pubAt = 0; lostAt = Date.now(); };
+const reset = () => { pending = sentKey = beat = beatBy = lastBeep = pub = hostPeer = counted = ''; off = 0; seenNow = 0; pubAt = 0; lostAt = Date.now(); };
 const enter = (n, code) => { reset(); net = n; me = {}; set({ pid, nm: myName(), lv: TP.level(totals().xp).n, sn: packSeen() }); if (code) { me.code = code; try { location.hash = 'game-' + code; } catch {} SS('room', code); } };
-const becomeHost = game => { g = game; host = new TU.Host(g, QS); off = 0; };
+const becomeHost = game => { g = game; host = new TU.Host(g, QS, pid); off = 0; };
 
 const hostGame = async () => {
   const code = Array.from({ length: 4 }, () => 'ABCDEFGHJKMNPQRSTUVWXYZ'[Math.random() * 23 | 0]).join('');
@@ -97,6 +98,7 @@ const loop = () => {
   } else if (top) {
     if (top.peer !== hostPeer) { hostPeer = top.peer; off = now - top.p.g.now; }
     if (top.p.g.now !== seenNow) { seenNow = top.p.g.now; lostAt = now; off = Math.min(off, now - seenNow); }
+    net.sync?.(top.peer); const c = net.clock?.(); if (c) { off = c.off; const r = Math.max(20, Math.round(c.lag / 40) * 40); if (Math.abs((me.r || 0) - r) >= 40) set({ r }); }
     g = top.p.g;
   }
   if (!host && g) {
@@ -175,12 +177,16 @@ const drawGame = () => {
   const ws = $('qt').children; for (let i = 0; i < N; i++) { const c = (i < power ? 'b ' : '') + (i < pos ? 'on' : end ? 'un' : ''); if (ws[i].className !== c) ws[i].className = c; }
 
   const mine = g.who === pid, trying = pending === k && !mine && g.ph === 'read' && !isOut();
-  if (pending === k && ((g.who && !mine) || end)) { pending = ''; set({ b: null }); $('ai').blur(); }
+  /* Only once the game has ruled does anyone's answer box open. Whoever lost is told by how much. */
+  if (pending === k && ((g.who && !mine) || end)) { pending = ''; if (g.who && g.at) { const d = pressed - g.at; beat = k + g.log.length; beatBy = d < 0 ? 'Your buzz got here too late to count, so NAME got it' : d < 30 ? 'So close! NAME got it by a hair' : `NAME beat you by ${(d / 1000).toFixed(2)} seconds`; } set({ b: null }); $('ai').blur(); $('ai').value = ''; }
+  if (trying && Date.now() - resent > 700) { resent = Date.now(); set({ b: me.b }); }
+  if (mine && pending === k) { pending = ''; const m = FX.mid($('qc')); FX.burst(m[0], m[1], 30, ['#ff4f38', '#ff4f38', '#f7f6f3'], 780); navigator.vibrate?.([20, 40, 40]); beep(620, .18); }
   let frac = 0, span = 0, msg = '';
   if (g.ph === 'buzz') {
     span = TU.ANS_MS; frac = 1 - (now - g.t0) / span;
     const live = net.peers().find(x => x.p.pid === g.who)?.p.a, typed = live && live.q === k ? String(live.t || '').slice(0, 40) : '';
-    msg = mine ? 'You’re in. What’s your answer?' : `${nm(g.who)} buzzed${typed ? ': ' + typed : '…'}`;
+    const next = g.race && g.race[0], lost = beat === k + g.log.length;
+    msg = mine ? 'You’re in. What’s your answer?' : lost ? beatBy.replace('NAME', nm(g.who)) + (typed ? ': ' + typed : '.') : `${nm(g.who)} buzzed${typed ? ': ' + typed : next && g.sc[next[0]] ? `, ${next[1] < 30 ? 'a hair' : (next[1] / 1000).toFixed(2) + ' seconds'} ahead of ${nm(next[0])}.` : '…'}`;
   } else if (g.ph === 'read') {
     const done = g.t0 + (N - g.w0) * g.set.ms, last = g.log[g.log.length - 1];
     if (now > done) { span = TU.END_MS; frac = 1 - (now - done) / span; msg = 'Last chance to buzz.'; }
@@ -188,20 +194,21 @@ const drawGame = () => {
     else if (now < g.t0) msg = 'Get ready…';
     else if (isOut()) msg = g.out.includes(pid) ? 'You’re locked out of this one.' : 'Your team is locked out of this one.';
   } else if (end) { span = g.hold ? 0 : TU.REVEAL_MS; frac = g.hold ? 1 : 1 - (now - g.t0) / span; msg = g.hold ? 'Paused by the host.' : g.qi + 1 < g.deck.length ? 'Next question coming up.' : 'Final scores coming up.'; }
-  if (trying) msg = 'Buzzing…';
+  if (trying) msg = 'Checking who was first…';
   countdown(Math.max(0, Math.min(1, frac)), span);
   text('st', msg);
 
-  const form = (mine && g.ph === 'buzz') || trying;
+  const won = mine && g.ph === 'buzz', form = !held && (won || trying);
+  $('af').classList.toggle('wait', !won); const ph = won ? 'Type your answer' : 'Checking…'; if ($('ai').placeholder !== ph) $('ai').placeholder = ph;
   $('af').hidden = !form; $('as').disabled = !mine || sentKey === k;
-  if (mine && document.activeElement !== $('ai') && sentKey !== k && drawGame.f !== k) { drawGame.f = k; $('ai').focus(); }
+  if (mine && !held && document.activeElement !== $('ai') && sentKey !== k && drawGame.f !== k) { drawGame.f = k; $('ai').focus(); }
   if (!mine && !trying && drawGame.f === k && g.ph !== 'buzz') $('ai').blur();
-  if (form && !drawGame.form) FX.go($('af'), [{ transform: 'scale(.4,.6)', opacity: 0 }, { opacity: 1, offset: .3 }, { transform: 'none', opacity: 1 }], 650);
-  drawGame.form = form;
-  const back = $('bz').hidden && !(form || end); $('bz').hidden = form || end; if (back) FX.pop($('bz'), .2, 850);
+  if (form && won && !drawGame.form) FX.go($('af'), [{ transform: 'scale(.4,.6)', opacity: 0 }, { opacity: 1, offset: .3 }, { transform: 'none', opacity: 1 }], 650);
+  drawGame.form = form && won;
+  const back = $('bz').hidden && !(form || end); $('bz').hidden = !held && (form || end); if (back) FX.pop($('bz'), .2, 850);
   const can = g.ph === 'read' && now >= g.t0 && !isOut() && !!g.sc[pid];
-  if ($('bz').disabled === can) { $('bz').disabled = !can; $('bz').classList.toggle('live', can); if (can && !$('bz').hidden) { FX.pop($('bz').firstElementChild, .7, 800); const m = FX.mid($('bz')); FX.shock(m[0], m[1], m[2], '#ff4f38', 1); } }
-  const lab = !can && isOut() ? 'Locked out' : can ? 'Buzz' : 'Wait'; if ($('bz').firstElementChild.textContent !== lab) $('bz').firstElementChild.textContent = lab;
+  if ($('bz').disabled === can && !held) { $('bz').disabled = !can; $('bz').classList.toggle('live', can); if (can && !$('bz').hidden) { FX.pop($('bz').firstElementChild, .7, 800); const m = FX.mid($('bz')); FX.shock(m[0], m[1], m[2], '#ff4f38', 1); } }
+  const lab = !can && isOut() ? 'Locked out' : can ? 'Buzz' : 'Wait'; if (!held) if ($('bz').firstElementChild.textContent !== lab) $('bz').firstElementChild.textContent = lab;
   $('rv').hidden = !end; $('hc').hidden = !(end && host); text('hd', g.hold ? 'Resume' : 'Pause'); text('nx', g.qi + 1 < g.deck.length ? 'Next question' : 'See results');
   if (end) {
     FX.letters($('an'), q.a.replace(/_/g, ''), 120);
@@ -252,17 +259,20 @@ const fit = () => {
 };
 if (vv) { vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); addEventListener('focusin', () => setTimeout(fit, 60)); addEventListener('focusout', () => setTimeout(fit, 60)); }
 
-const buzz = () => {
-  if (!g || g.ph !== 'read' || isOut() || $('bz').disabled || $('bz').hidden) return;
-  const m = FX.mid($('bz')); FX.shock(m[0], m[1], m[2] * .84, '#ff4f38', 4); FX.burst(m[0], m[1], 30, ['#ff4f38', '#ff4f38', '#f7f6f3'], 780); FX.quake(); navigator.vibrate?.(25);
-  const k = key(); pending = k; sentKey = ''; beep(420, .2);
-  $('af').hidden = false; $('bz').hidden = true; $('ai').value = ''; $('ai').focus({ preventScroll: true });
-  set({ b: { q: k, w: posNow() }, a: null }); loop();
+/* A press counts from the moment the finger lands. The keyboard can only be opened once it lifts, so until then the button stays put. */
+const buzz = touch => {
+  if (!g || g.ph !== 'read' || isOut() || $('bz').disabled || $('bz').hidden || pending === key()) return;
+  pressed = hostNow(); pending = key(); sentKey = ''; beat = ''; resent = Date.now(); held = !!touch;
+  const m = FX.mid($('bz')); FX.shock(m[0], m[1], m[2] * .84, '#ff4f38', 3); navigator.vibrate?.(25); beep(420, .12); $('ai').value = '';
+  set({ b: { q: pending, at: Math.round(pressed) }, a: null });
+  if (!touch) openBox(); loop();
 };
-$('bz').onpointerdown = e => { if (e.pointerType === 'mouse' && e.button === 0) { e.preventDefault(); buzz(); } };
-$('bz').onclick = buzz;
+const openBox = () => { held = false; if (pending !== key() && g?.who !== pid) return; $('af').hidden = false; $('bz').hidden = true; $('ai').focus({ preventScroll: true }); };
+$('bz').onpointerdown = e => { if (e.button) return; if (e.pointerType === 'mouse') { e.preventDefault(); buzz(); } else buzz(true); };
+$('bz').onclick = () => { if (held) { openBox(); loop(); } else buzz(); };
+for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, () => { if (held) setTimeout(() => { if (held) { held = false; loop(); } }, 80); });
 addEventListener('keydown', e => { if (e.code === 'Space' && !e.repeat && !$('game').hidden && !/INPUT|BUTTON/.test(e.target.tagName)) { e.preventDefault(); buzz(); } });
-$('ai').oninput = () => { if (g && g.who === pid) set({ a: { q: key(), t: $('ai').value.slice(0, 60) } }); };
+$('ai').oninput = () => { if (g && g.who === pid && g.ph === 'buzz') set({ a: { q: key(), t: $('ai').value.slice(0, 60) } }); };
 $('af').onsubmit = e => { e.preventDefault(); if (!g || g.who !== pid || sentKey === key()) return; if (!$('ai').value.trim()) return; sentKey = key(); pending = ''; set({ a: { q: key(), t: $('ai').value.slice(0, 60), f: 1 } }); loop(); };
 $('nx').onclick = () => { if (host && g.ph === 'reveal') { host.next(Date.now()); loop(); } };
 $('hd').onclick = () => { if (!host) return; g.hold = g.hold ? 0 : 1; if (!g.hold) g.t0 = Date.now() - TU.REVEAL_MS + 3000; loop(); };

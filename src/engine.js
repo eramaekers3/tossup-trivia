@@ -1,6 +1,6 @@
 /* Tossup game engine: answer judging, the host's state machine and bots. No DOM in here. */
 (root => {
-const END_MS = 7000, ANS_MS = 14000, REVEAL_MS = 10000, TIE_MS = 180, MAX_PLAYERS = 20;
+const END_MS = 7000, ANS_MS = 14000, REVEAL_MS = 10000, MAX_PLAYERS = 20;
 
 const parts = q => { const [a, b] = q.q.split(' * '); const p = a.split(' '), r = b.split(' '); return { words: p.concat(r), power: p.length }; };
 
@@ -108,7 +108,7 @@ const newGame = () => ({ ep: 1, gid: Math.random().toString(36).slice(2, 7), ph:
 const BOTS = ['Dewey', 'Margin Al', 'Ency Clopedia', 'Footnote Fred', 'Ibid', 'Prof. Quill'];
 
 class Host {
-  constructor(g, qs) { this.g = g; this.qs = qs; this.plan = {}; this.first = 0; }
+  constructor(g, qs, me) { this.g = g; this.me = me; this.qs = qs; this.plan = {}; }
   key() { return this.g.gid + ':' + this.g.qi; }
   q() { return this.qs[this.g.deck[this.g.qi]]; }
   pos(now) { const g = this.g, N = parts(this.q()).words.length; return Math.max(0, Math.min(N, g.w0 + Math.floor(Math.max(0, now - g.t0) / g.set.ms))); }
@@ -135,12 +135,12 @@ class Host {
     const g = this.g;
     if (g.qi + 1 >= g.deck.length) { g.ph = 'end'; g.t0 = now; return; }
     Object.assign(g, { qi: g.qi + 1, ph: 'read', t0: now + lead, w0: 0, who: null, out: [], log: [], hold: 0 });
-    this.first = 0; this.plan = {};
+    this.plan = {};
   }
   toLobby() { Object.assign(this.g, { ph: 'lobby', deck: [], qi: 0, log: [], out: [], who: null, hist: [] }); }
 
   /* After taking over from another device: replay the current step on this clock. */
-  resume(now) { const g = this.g; if (g.ph === 'buzz') { g.ph = 'read'; g.who = null; } g.t0 = now + 800; this.plan = {}; this.first = 0; }
+  resume(now) { const g = this.g; if (g.ph === 'buzz') { g.ph = 'read'; g.who = null; } g.t0 = now + 800; this.plan = {}; }
 
   botPlan(id) {
     if (this.plan[id]) return this.plan[id];
@@ -186,15 +186,20 @@ class Host {
       if (!live.length) return this.reveal(now);
       const bz = [];
       if (now >= g.t0) for (const id of live) {
-        if (g.sc[id].b) { const pl = this.botPlan(id); if (pos >= pl.w || (pl.w <= N * 1.1 && now > done + pl.lag)) bz.push([id, pos]); }
-        else { const b = byId[id] && byId[id].b; if (b && b.q === key) bz.push([id, Math.max(pos - 9, Math.min(pos, Number(b.w) || 0))]); }
+        if (g.sc[id].b) { const pl = this.botPlan(id); if (pos >= pl.w || (pl.w <= N * 1.1 && now > done + pl.lag)) bz.push([id, Math.min(now, Math.max(g.t0, g.t0 + (pl.w - g.w0) * g.set.ms))]); }
+        else {
+          const b = byId[id] && byId[id].b; if (!b || b.q !== key) continue;
+          const at = Number(b.at) || now; if (at < g.t0 - 50) continue;   // left over from before the last wrong answer
+          bz.push([id, Math.min(now, Math.max(now - 2500, at))]);
+        }
       }
       if (bz.length) {
-        if (!this.first) this.first = now;
-        if (now - this.first >= TIE_MS) {
-          bz.sort((a, b) => a[1] - b[1]);
-          Object.assign(g, { ph: 'buzz', who: bz[0][0], w0: Math.max(g.w0, bz[0][1]), t0: now }); this.first = 0;
-        }
+        /* `at` is when each finger landed, on the host's clock. Before naming a winner, wait long enough for an earlier press
+           on the slowest connection to get here. */
+        bz.sort((a, b) => a[1] - b[1] || Math.random() - .5);
+        const slow = live.filter(id => !g.sc[id].b && id !== this.me).map(id => { const r = byId[id] && byId[id].r; return r > 0 ? r / 2 + 130 : 350; });
+        const [who, at] = bz[0];
+        if (now >= at + Math.min(800, Math.max(0, ...slow))) Object.assign(g, { ph: 'buzz', who, at, w0: this.pos(at), t0: now, race: bz.slice(1, 4).map(x => [x[0], Math.round(x[1] - at)]) });
       } else if (now > done + END_MS) this.reveal(now);
     } else if (g.ph === 'buzz') {
       const id = g.who, s = g.sc[id];
