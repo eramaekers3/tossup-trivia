@@ -55,29 +55,36 @@ const sound = s => { const t = s.replace(/ /g, '').replace(/ph/g, 'f').replace(/
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const pool = (qs, set) => qs.filter(q => set.c.includes(q.c) && set.d.includes(q.d));
 
-/* Takes turns between questions from a named round and plain ones, and between the rounds, as long as they're equally fresh. */
-const mixRounds = (ids, qs, w) => {
-  const out = [], level = new Map();
-  ids.forEach(i => { const k = Math.floor(w.get(i) || 0); level.set(k, (level.get(k) || []).concat(i)); });
-  for (const k of [...level.keys()].sort((a, b) => a - b)) {
-    const l = level.get(k), plain = l.filter(i => !qs[i].r), by = {}, named = []; let flip = Math.random() < .5;
-    l.forEach(i => { const r = qs[i].r; if (r) (by[r] = by[r] || []).push(i); });
-    while (Object.keys(by).length) for (const r of shuffle(Object.keys(by))) { named.push(by[r].shift()); if (!by[r].length) delete by[r]; }
-    while (plain.length || named.length) { const from = (flip = !flip) ? [named, plain] : [plain, named]; out.push((from[0].length ? from[0] : from[1]).shift()); }
-  }
+/* Every category has a usual kind of answer: countries in geography, authors and titles in literature, people in history.
+   Those are marked `s` in questions.json and get about one place in four. The rest take turns by named round. */
+const USUAL = 4;
+const blend = (ids, qs, mix, off) => {
+  const by = {}, other = [], usual = ids.filter(i => qs[i].s), out = [];
+  ids.forEach(i => { if (!qs[i].s) (by[qs[i].r || ''] = by[qs[i].r || ''] || []).push(i); });
+  while (Object.keys(by).length) for (const r of mix(Object.keys(by))) { other.push(by[r].shift()); if (!by[r].length) delete by[r]; }
+  for (let n = off; usual.length || other.length; n++) { const l = n % USUAL ? other : usual; out.push((l.length ? l : l === usual ? other : usual).shift()); }
   return out;
+};
+/* The freshest questions first, blended within each level of freshness. */
+const byFresh = (ids, qs, w) => {
+  const level = new Map(); ids.forEach(i => { const k = Math.floor(w.get(i) || 0); level.set(k, (level.get(k) || []).concat(i)); });
+  return [...level.keys()].sort((a, b) => a - b).flatMap(k => blend(level.get(k), qs, shuffle, Math.random() * USUAL | 0));
 };
 
 /* Spreads categories evenly. `worn` maps a question id to how familiar it is to the people playing; the freshest come first. */
 const makeDeck = (qs, set, worn) => {
   const by = {}, w = worn || new Map();
   shuffle(pool(qs, set)).sort((a, b) => (w.get(a.id) || 0) - (w.get(b.id) || 0)).forEach(q => (by[q.c] = by[q.c] || []).push(q.id));
-  for (const c in by) by[c] = mixRounds(by[c], qs, w);
-  const deck = []; let cats = shuffle(Object.keys(by));
+  for (const c in by) by[c] = byFresh(by[c], qs, w);
+  const deck = [], said = new Set(); let cats = shuffle(Object.keys(by));
   while (deck.length < set.n && cats.length) {
     /* A category that has run out of fresh questions waits while others still have some. */
     const f = c => w.get(by[c][0]) || 0, low = Math.floor(Math.min(...cats.map(f)));
-    for (const c of cats) if (deck.length < set.n && by[c].length && Math.floor(f(c)) <= low) deck.push(by[c].shift());
+    for (const c of cats) if (deck.length < set.n && by[c].length && Math.floor(f(c)) <= low) {
+      const id = by[c].shift(), a = norm(qs[id].a);
+      if (said.has(a) && by[c].length && set.n <= 100) continue;   // the same answer won't come up twice in one game
+      said.add(a); deck.push(id);
+    }
     cats = shuffle(cats.filter(c => by[c].length));
   }
   return deck;
@@ -89,7 +96,7 @@ const dailyDeck = (qs, date) => {
   let h = 20261228; const rnd = () => { h = h + 0x6D2B79F5 | 0; let t = Math.imul(h ^ h >>> 15, 1 | h); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const mix = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rnd() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const cats = mix([...new Set(qs.map(q => q.c))].sort()), [y, m, d] = date.split('-').map(Number), day = Math.round(Date.UTC(y, m - 1, d) / 864e5);
-  const list = lv => { const by = cats.map(c => mix(qs.filter(q => q.c === c && q.d === lv).map(q => q.id))), out = []; for (let i = 0; i < by[0].length; i++) by.forEach(b => b[i] !== undefined && out.push(b[i])); return out; };
+  const list = lv => { const by = cats.map((c, n) => { const ids = mix(qs.filter(q => q.c === c && q.d === lv).map(q => q.id)); return blend(ids, qs, mix, n).slice(0, Math.ceil(ids.filter(i => !qs[i].s).length * USUAL / (USUAL - 1))); }), out = []; for (let i = 0; i < Math.max(...by.map(b => b.length)); i++) by.forEach(b => b[i] !== undefined && out.push(b[i])); return out; };
   const take = (lv, n, shift) => { const l = list(lv); return Array.from({ length: n }, (_, i) => l[(day * n + shift + i) % l.length]); };
   return take(1, 4, 0).concat(take(2, 4, 4), take(3, 2, 0));
 };
@@ -139,7 +146,7 @@ class Host {
     if (this.plan[id]) return this.plan[id];
     const q = this.q(), { words } = parts(q), N = words.length, know = Math.random() < [0, .72, .5, .32][q.d];
     const w = know ? Math.round(N * (.42 + Math.random() * .62)) : Math.random() < .16 ? Math.round(N * (.5 + Math.random() * .4)) : 1e9;
-    const same = this.qs.filter(x => (q.r ? x.r === q.r : x.c === q.c && !x.r) && x.id !== q.id);
+    const same = this.qs.filter(x => (q.r ? x.r === q.r : x.c === q.c && !x.r && x.s === q.s) && x.id !== q.id);
     return this.plan[id] = { w, wait: 1300 + Math.random() * 1800, lag: Math.random() * 1500,
       t: (know ? q.a : same[Math.random() * same.length | 0].a).replace(/_/g, '') };
   }
