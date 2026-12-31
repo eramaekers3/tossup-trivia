@@ -1,6 +1,7 @@
 # Records every line of car mode. Run it by hand from the Actions tab, then see voice/README.md.
 name: Record voice
 on:
+  push: { branches: [voice-recording] }
   workflow_dispatch:
     inputs:
       since: { description: 'Record only questions from this id on (0 records everything)', default: '0' }
@@ -27,7 +28,7 @@ jobs:
           curl -sL -o k/kokoro-v1.0.onnx https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.onnx
           npm pack kokoro-js@1.2.1 --silent && tar xzf kokoro-js-*.tgz && cp package/voices/am_michael.bin k/
       - name: Record
-        run: cd voice && SINCE=${{ inputs.since }} KOKORO=$PWD/../k python record.py am_michael $PWD/../rec ${{ matrix.part }} 16
+        run: cd voice && SINCE=2369 KOKORO=$PWD/../k python record.py am_michael $PWD/../rec ${{ matrix.part }} 16
       - name: Save
         run: |
           cd rec && git init -q -b part-${{ matrix.part }} && git add . && git -c user.name=tossup -c user.email=noreply@github.com commit -qm "Recorded clips, part ${{ matrix.part }}"
